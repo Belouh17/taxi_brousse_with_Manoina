@@ -19,6 +19,7 @@ require __DIR__ . '/../_header.php';
 					</option>
 				<?php } ?>
 			</select>
+			<?php $field = 'reservation_id'; require __DIR__ . '/../_field_error.php'; ?>
 		</label>
 		<label>Type de frais
 			<select name="type_frais_id" required>
@@ -27,9 +28,14 @@ require __DIR__ . '/../_header.php';
 					<option value="<?= $e($type['id']) ?>" <?= (string) ($frais['type_frais_id'] ?? '') === (string) $type['id'] ? 'selected' : '' ?>><?= $e($type['libelle']) ?></option>
 				<?php } ?>
 			</select>
+			<?php $field = 'type_frais_id'; require __DIR__ . '/../_field_error.php'; ?>
 		</label>
-		<label>Montant (Ariary, nombre entier) <input type="number" name="montant" min="0" step="1" required value="<?= $e($frais['montant']) ?>"></label>
-		<label>Date des frais <input type="date" name="date_frais" required value="<?= $e($frais['date_frais']) ?>"></label>
+		<label>Montant (Ariary, nombre entier) <input type="number" name="montant" min="0" step="1" required aria-invalid="<?= isset($errors['montant']) ? 'true' : 'false' ?>" value="<?= $e($frais['montant']) ?>">
+			<?php $field = 'montant'; require __DIR__ . '/../_field_error.php'; ?>
+		</label>
+		<label>Date des frais <input type="date" name="date_frais" required aria-invalid="<?= isset($errors['date_frais']) ? 'true' : 'false' ?>" value="<?= $e($frais['date_frais']) ?>">
+			<?php $field = 'date_frais'; require __DIR__ . '/../_field_error.php'; ?>
+		</label>
 		<div class="actions"><button type="submit"><?= $mode === 'create' ? 'Ajouter' : 'Enregistrer' ?></button><a href="/frais">Annuler</a></div>
 	</form>
 </main>

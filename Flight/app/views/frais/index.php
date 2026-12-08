@@ -21,7 +21,9 @@ require __DIR__ . '/../_header.php';
 						<td class="actions">
 							<a href="/frais/<?= $e($item['frais_id']) ?>">Détail</a>
 							<a href="/frais/<?= $e($item['frais_id']) ?>/edit">Modifier</a>
-							<a href="/frais/<?= $e($item['frais_id']) ?>/delete">Supprimer</a>
+							<?php if ($user['role'] === 'administrateur') { ?>
+								<a href="/frais/<?= $e($item['frais_id']) ?>/delete">Supprimer</a>
+							<?php } ?>
 						</td>
 					</tr>
 				<?php } ?>

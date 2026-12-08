@@ -18,7 +18,9 @@ require __DIR__ . '/_header.php';
 	</dl>
 	<p class="actions">
 		<a href="/chauffeurs/<?= $e($chauffeur['chauffeur_id']) ?>/edit">Modifier</a>
-		<a href="/chauffeurs/<?= $e($chauffeur['chauffeur_id']) ?>/delete">Supprimer</a>
+		<?php if ($user['role'] === 'administrateur') { ?>
+			<a href="/chauffeurs/<?= $e($chauffeur['chauffeur_id']) ?>/delete">Supprimer</a>
+		<?php } ?>
 		<a href="/chauffeurs">Retour à la liste</a>
 	</p>
 </main>

@@ -34,7 +34,9 @@ require __DIR__ . '/_header.php';
 						<td class="actions">
 							<a href="/chauffeurs/<?= $e($chauffeur['chauffeur_id']) ?>">Détail</a>
 							<a href="/chauffeurs/<?= $e($chauffeur['chauffeur_id']) ?>/edit">Modifier</a>
-							<a href="/chauffeurs/<?= $e($chauffeur['chauffeur_id']) ?>/delete">Supprimer</a>
+							<?php if ($user['role'] === 'administrateur') { ?>
+								<a href="/chauffeurs/<?= $e($chauffeur['chauffeur_id']) ?>/delete">Supprimer</a>
+							<?php } ?>
 						</td>
 					</tr>
 				<?php } ?>

@@ -10,6 +10,6 @@ require __DIR__ . '/../_header.php';
 		<dt>Montant (Ariary)</dt><dd><?= $e($frais['montant']) ?></dd>
 		<dt>Date</dt><dd><?= $e($frais['date_frais']) ?></dd>
 	</dl>
-	<p class="actions"><a href="/frais/<?= $e($frais['frais_id']) ?>/edit">Modifier</a><a href="/frais/<?= $e($frais['frais_id']) ?>/delete">Supprimer</a><a href="/frais">Retour à la liste</a></p>
+	<p class="actions"><a href="/frais/<?= $e($frais['frais_id']) ?>/edit">Modifier</a><?php if ($user['role'] === 'administrateur') { ?><a href="/frais/<?= $e($frais['frais_id']) ?>/delete">Supprimer définitivement</a><?php } ?><a href="/frais">Retour à la liste</a></p>
 </main>
 <?php require __DIR__ . '/../_footer.php'; ?>

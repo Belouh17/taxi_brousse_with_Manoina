@@ -21,9 +21,78 @@ class ReservationController
 	{
 		$user = AuthSession::user();
 		$ownerId = $user['role'] === 'utilisateur' ? (int) $user['id'] : null;
+		$query = $this->app->request()->query->getData();
+		$filters = [
+			'q' => isset($query['q']) && is_string($query['q']) ? trim(substr($query['q'], 0, 100)) : '',
+			'statut' => isset($query['statut']) && is_string($query['statut']) ? $query['statut'] : '',
+			'date_debut' => isset($query['date_debut']) && is_string($query['date_debut']) ? $query['date_debut'] : '',
+			'date_fin' => isset($query['date_fin']) && is_string($query['date_fin']) ? $query['date_fin'] : '',
+		];
+		$errors = [];
+		if ($filters['statut'] !== '' && !in_array($filters['statut'], ['en_attente', 'payee', 'annulee'], true)) {
+			$errors[] = 'Le statut sélectionné est invalide.';
+			$filters['statut'] = '';
+		}
+		foreach (['date_debut', 'date_fin'] as $dateField) {
+			if ($filters[$dateField] !== '' && !$this->isValidDate($filters[$dateField])) {
+				$errors[] = 'Les dates de filtre doivent être valides.';
+				$filters[$dateField] = '';
+			}
+		}
+		if (
+			$filters['date_debut'] !== ''
+			&& $filters['date_fin'] !== ''
+			&& $filters['date_debut'] > $filters['date_fin']
+		) {
+			$errors[] = 'La date de début doit précéder la date de fin.';
+			$filters['date_debut'] = '';
+			$filters['date_fin'] = '';
+		}
+		if ($errors !== []) {
+			$this->app->response()->status(400);
+		}
+
+		$sort = isset($query['tri']) && is_string($query['tri'])
+			&& in_array($query['tri'], ['date_reservation', 'date_depart', 'passager', 'statut', 'prix'], true)
+			? $query['tri']
+			: 'date_depart';
+		$direction = isset($query['sens']) && is_string($query['sens']) && strtolower($query['sens']) === 'asc'
+			? 'asc'
+			: 'desc';
+		$perPage = 25;
+		$total = $this->reservations->countFiltered($ownerId, $filters);
+		$pageCount = max(1, (int) ceil($total / $perPage));
+		$page = isset($query['page']) && is_scalar($query['page'])
+			? filter_var($query['page'], FILTER_VALIDATE_INT)
+			: 1;
+		$page = $page === false || $page < 1 ? 1 : min($page, $pageCount);
 		$this->app->render('reservations/index', [
-			'reservations' => $this->reservations->all($ownerId),
+			'reservations' => $this->reservations->all(
+				$ownerId,
+				$filters,
+				$sort,
+				$direction,
+				$perPage,
+				($page - 1) * $perPage
+			),
 			'message' => $this->message(),
+			'filters' => $filters,
+			'sort' => $sort,
+			'direction' => $direction,
+			'page' => $page,
+			'pageCount' => $pageCount,
+			'total' => $total,
+			'errors' => $errors,
+			'queryParams' => array_filter([
+				'q' => $filters['q'],
+				'statut' => $filters['statut'],
+				'date_debut' => $filters['date_debut'],
+				'date_fin' => $filters['date_fin'],
+				'tri' => $sort,
+				'sens' => $direction,
+			], static function ($value): bool {
+				return $value !== '';
+			}),
 		]);
 	}
 
@@ -113,12 +182,12 @@ class ReservationController
 			$this->confirmDelete($id);
 			return;
 		}
-		if (!$this->reservations->delete((int) $id)) {
-			$this->notFound();
+		if (!$this->reservations->cancel((int) $id)) {
+			$this->app->redirect('/reservations?message=already_cancelled');
 			return;
 		}
 
-		$this->app->redirect('/reservations?message=deleted');
+		$this->app->redirect('/reservations?message=cancelled');
 	}
 
 	private function validate(array $input, ?array $current = null): array
@@ -192,6 +261,18 @@ class ReservationController
 		return $this->app->request()->data->getData();
 	}
 
+	private function isValidDate(string $value): bool
+	{
+		if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) !== 1) {
+			return false;
+		}
+		$date = \DateTimeImmutable::createFromFormat('!Y-m-d', $value);
+		$errors = \DateTimeImmutable::getLastErrors();
+		return $date !== false
+			&& ($errors === false || ($errors['warning_count'] === 0 && $errors['error_count'] === 0))
+			&& $date->format('Y-m-d') === $value;
+	}
+
 	private function renderForm(array $reservation, array $errors, string $mode, ?int $id = null): void
 	{
 		$currentDeparture = isset($reservation['depart_id']) && is_numeric($reservation['depart_id'])
@@ -212,7 +293,8 @@ class ReservationController
 		$messages = [
 			'created' => 'La réservation a été ajoutée.',
 			'updated' => 'La réservation a été modifiée.',
-			'deleted' => 'La réservation a été supprimée.',
+			'cancelled' => 'La réservation a été annulée; son historique est conservé.',
+			'already_cancelled' => 'Cette réservation est déjà annulée.',
 		];
 		$query = $this->app->request()->query->getData();
 		return isset($query['message']) && is_string($query['message']) && isset($messages[$query['message']])

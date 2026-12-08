@@ -65,31 +65,65 @@ require __DIR__ . '/../_header.php';
 				<a class="dashboard-primary-action" href="/reservations/create">+ Nouvelle réservation</a>
 			</div>
 
+			<?php if ($error !== null) { ?>
+				<p class="errors" role="alert"><?= $e($error) ?></p>
+			<?php } ?>
+			<form class="dashboard-period" method="get" action="/accueil">
+				<strong>Période du tableau de bord</strong>
+				<label>Du <input type="date" name="debut" required value="<?= $e($period['start']) ?>"></label>
+				<label>Au <input type="date" name="fin" required value="<?= $e($period['end']) ?>"></label>
+				<button type="submit">Appliquer</button>
+			</form>
+
 			<section class="dashboard-stats" aria-label="Indicateurs d’activité">
 				<article class="stat-card stat-card--blue">
 					<span class="stat-icon" aria-hidden="true">↗</span>
-					<p>Départs à venir</p>
-					<strong><?= $e($stats['upcoming_trips']) ?></strong>
-					<small>Sur les 30 prochains jours</small>
+					<p>Départs planifiés</p>
+					<strong><?= $e($stats['departures']) ?></strong>
+					<small>Planifiés pour la période choisie</small>
 				</article>
 				<article class="stat-card stat-card--yellow">
 					<span class="stat-icon" aria-hidden="true">◷</span>
-					<p>Places disponibles</p>
-					<strong><?= $e($stats['available_seats']) ?></strong>
-					<small>Tous départs confondus</small>
+					<p>Encaissements</p>
+					<strong class="stat-money"><?= $e(number_format($stats['revenue'], 0, ',', ' ')) ?> Ar</strong>
+					<small>Paiements reçus sur la période</small>
 				</article>
 				<article class="stat-card stat-card--red">
 					<span class="stat-icon" aria-hidden="true">▤</span>
-					<p>Réservations</p>
-					<strong><?= $e($stats['reservations']) ?></strong>
-					<small><?= $user['role'] === 'utilisateur' ? 'Vos réservations' : 'Enregistrées dans le système' ?></small>
+					<p>Réservations en attente</p>
+					<strong><?= $e($stats['pending_reservations']) ?></strong>
+					<small>Créées sur la période</small>
 				</article>
 				<article class="stat-card stat-card--dark">
-					<span class="stat-icon" aria-hidden="true">♙</span>
-					<p>Passagers actifs</p>
-					<strong><?= $e($stats['passagers']) ?></strong>
-					<small>Dans la base de données</small>
+					<span class="stat-icon" aria-hidden="true">▣</span>
+					<p>Réservations créées</p>
+					<strong><?= $e($stats['reservations']) ?></strong>
+					<small><?= $user['role'] === 'utilisateur' ? 'Vos réservations sur la période' : 'Enregistrées sur la période' ?></small>
 				</article>
+			</section>
+
+			<section class="dashboard-panel revenue-panel" aria-labelledby="revenue-title">
+				<div class="panel-heading">
+					<div>
+						<p class="dashboard-eyebrow">SUIVI FINANCIER</p>
+						<h2 id="revenue-title">Encaissements par jour</h2>
+					</div>
+					<strong class="revenue-total"><?= $e(number_format($stats['revenue'], 0, ',', ' ')) ?> Ar</strong>
+				</div>
+				<?php if ($stats['revenue'] === 0) { ?>
+					<p class="chart-empty">Aucun paiement enregistré sur cette période.</p>
+				<?php } else { ?>
+					<div class="revenue-chart-scroll">
+						<div class="revenue-chart" role="img" aria-label="Graphique des encaissements quotidiens du <?= $e($period['start']) ?> au <?= $e($period['end']) ?>">
+							<?php foreach ($chart as $point) { ?>
+								<div class="chart-column" title="<?= $e($point['date'] . ' : ' . number_format($point['revenue'], 0, ',', ' ') . ' Ar') ?>">
+									<span class="chart-bar<?= $point['revenue'] > 0 ? '' : ' chart-bar--empty' ?>" style="--bar-height: <?= $e($point['height']) ?>%"></span>
+									<small><?= $e($point['label']) ?></small>
+								</div>
+							<?php } ?>
+						</div>
+					</div>
+				<?php } ?>
 			</section>
 
 			<div class="dashboard-panels">

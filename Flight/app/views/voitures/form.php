@@ -18,18 +18,30 @@ require __DIR__ . '/../_header.php';
 					<option value="<?= $e($type['id']) ?>" <?= (string) ($voiture['type_vehicule_id'] ?? '') === (string) $type['id'] ? 'selected' : '' ?>><?= $e($type['nom']) ?></option>
 				<?php } ?>
 			</select>
+			<?php $field = 'type_vehicule_id'; require __DIR__ . '/../_field_error.php'; ?>
 		</label>
-		<label>Marque <input type="text" name="make" maxlength="50" required value="<?= $e($voiture['make']) ?>"></label>
-		<label>Modèle <input type="text" name="model" maxlength="50" required value="<?= $e($voiture['model']) ?>"></label>
-		<label>Année <input type="number" name="year" min="1980" max="2100" required value="<?= $e($voiture['year']) ?>"></label>
-		<label>Nombre de places <input type="number" name="nb_places" min="1" max="60" required value="<?= $e($voiture['nb_places']) ?>"></label>
-		<label>Immatriculation <input type="text" name="license_plate" required value="<?= $e($voiture['license_plate']) ?>"></label>
+		<label>Marque <input type="text" name="make" maxlength="50" required aria-invalid="<?= isset($errors['make']) ? 'true' : 'false' ?>" value="<?= $e($voiture['make']) ?>">
+			<?php $field = 'make'; require __DIR__ . '/../_field_error.php'; ?>
+		</label>
+		<label>Modèle <input type="text" name="model" maxlength="50" required aria-invalid="<?= isset($errors['model']) ? 'true' : 'false' ?>" value="<?= $e($voiture['model']) ?>">
+			<?php $field = 'model'; require __DIR__ . '/../_field_error.php'; ?>
+		</label>
+		<label>Année <input type="number" name="year" min="1980" max="2100" required aria-invalid="<?= isset($errors['year']) ? 'true' : 'false' ?>" value="<?= $e($voiture['year']) ?>">
+			<?php $field = 'year'; require __DIR__ . '/../_field_error.php'; ?>
+		</label>
+		<label>Nombre de places <input type="number" name="nb_places" min="1" max="60" required aria-invalid="<?= isset($errors['nb_places']) ? 'true' : 'false' ?>" value="<?= $e($voiture['nb_places']) ?>">
+			<?php $field = 'nb_places'; require __DIR__ . '/../_field_error.php'; ?>
+		</label>
+		<label>Immatriculation <input type="text" name="license_plate" required aria-invalid="<?= isset($errors['license_plate']) ? 'true' : 'false' ?>" value="<?= $e($voiture['license_plate']) ?>">
+			<?php $field = 'license_plate'; require __DIR__ . '/../_field_error.php'; ?>
+		</label>
 		<label>Statut
 			<select name="status" required>
 				<?php foreach (['disponible' => 'Disponible', 'en_service' => 'En service', 'en_panne' => 'En panne', 'retire' => 'Retiré'] as $value => $label) { ?>
 					<option value="<?= $e($value) ?>" <?= ($voiture['status'] ?? 'disponible') === $value ? 'selected' : '' ?>><?= $e($label) ?></option>
 				<?php } ?>
 			</select>
+			<?php $field = 'status'; require __DIR__ . '/../_field_error.php'; ?>
 		</label>
 		<div class="actions"><button type="submit"><?= $mode === 'create' ? 'Ajouter' : 'Enregistrer' ?></button><a href="/voitures">Annuler</a></div>
 	</form>

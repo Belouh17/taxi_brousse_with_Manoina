@@ -83,6 +83,10 @@ sqlite3 app/database.sqlite "UPDATE utilisateur SET role = 'administrateur' WHER
 
 Role checks are applied on the server for every application route. Regular users can manage passagers and their own reservations; vehicle, chauffeur, and fee management requires the manager or administrator role.
 
+The reservation list supports text search, status/date filters, server-side sorting, and pagination; its URL preserves the selected filters. Cancelling a reservation keeps its history and releases its seat. Reservations with payments cannot be cancelled. Passagers use logical deletion (`date_suppression`); definitive deletion of vehicles, chauffeurs, and fees is administrator-only and is blocked when foreign-key relationships prevent it.
+
+The authenticated home page is a dashboard with a selectable date range (up to 366 days), planned departures, reservation counts, received payments, and a daily payments chart. Regular users see their own reservation and payment totals; manager and administrator roles see system-wide totals.
+
 Use these pages to list, add, view, edit, and delete records:
 
 - `http://localhost:8000/calendrier` (public monthly calendar of upcoming departures)

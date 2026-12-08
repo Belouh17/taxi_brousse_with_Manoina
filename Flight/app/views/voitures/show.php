@@ -12,6 +12,6 @@ require __DIR__ . '/../_header.php';
 		<dt>Nombre de places</dt><dd><?= $e($voiture['nb_places']) ?></dd>
 		<dt>Statut</dt><dd><?= $e(['disponible' => 'Disponible', 'en_service' => 'En service', 'en_panne' => 'En panne', 'retire' => 'Retiré'][$voiture['status']] ?? $voiture['status']) ?></dd>
 	</dl>
-	<p class="actions"><a href="/voitures/<?= $e($voiture['voiture_id']) ?>/edit">Modifier</a><a href="/voitures/<?= $e($voiture['voiture_id']) ?>/delete">Supprimer</a><a href="/voitures">Retour à la liste</a></p>
+	<p class="actions"><a href="/voitures/<?= $e($voiture['voiture_id']) ?>/edit">Modifier</a><?php if ($user['role'] === 'administrateur') { ?><a href="/voitures/<?= $e($voiture['voiture_id']) ?>/delete">Supprimer définitivement</a><?php } ?><a href="/voitures">Retour à la liste</a></p>
 </main>
 <?php require __DIR__ . '/../_footer.php'; ?>

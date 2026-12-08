@@ -19,11 +19,12 @@ use flight\net\Router;
  */
 $roles = ['utilisateur', 'gestionnaire', 'administrateur'];
 $managers = ['gestionnaire', 'administrateur'];
+$administrators = ['administrateur'];
 $route = static function (string $controller, string $method, ?array $allowedRoles = null) use ($app): callable {
 	return AuthRoute::dispatch($app, $controller, $method, $allowedRoles);
 };
 
-$router->group('', function (Router $router) use ($route, $roles, $managers) {
+$router->group('', function (Router $router) use ($route, $roles, $managers, $administrators) {
 	$router->get('/', $route(HomeController::class, 'index'));
 	$router->get('/accueil', $route(HomeController::class, 'index'));
 	$router->get('/calendrier', $route(CalendrierController::class, 'index'));
@@ -51,8 +52,8 @@ $router->group('', function (Router $router) use ($route, $roles, $managers) {
 	$router->get('/chauffeurs/@id:[0-9]+', $route(ChauffeurController::class, 'show', $managers));
 	$router->get('/chauffeurs/@id:[0-9]+/edit', $route(ChauffeurController::class, 'edit', $managers));
 	$router->post('/chauffeurs/@id:[0-9]+/update', $route(ChauffeurController::class, 'update', $managers));
-	$router->get('/chauffeurs/@id:[0-9]+/delete', $route(ChauffeurController::class, 'confirmDelete', $managers));
-	$router->post('/chauffeurs/@id:[0-9]+/delete', $route(ChauffeurController::class, 'delete', $managers));
+	$router->get('/chauffeurs/@id:[0-9]+/delete', $route(ChauffeurController::class, 'confirmDelete', $administrators));
+	$router->post('/chauffeurs/@id:[0-9]+/delete', $route(ChauffeurController::class, 'delete', $administrators));
 
 	$router->get('/voitures', $route(VoitureController::class, 'index', $managers));
 	$router->get('/voitures/create', $route(VoitureController::class, 'create', $managers));
@@ -60,8 +61,8 @@ $router->group('', function (Router $router) use ($route, $roles, $managers) {
 	$router->get('/voitures/@id:[0-9]+', $route(VoitureController::class, 'show', $managers));
 	$router->get('/voitures/@id:[0-9]+/edit', $route(VoitureController::class, 'edit', $managers));
 	$router->post('/voitures/@id:[0-9]+/update', $route(VoitureController::class, 'update', $managers));
-	$router->get('/voitures/@id:[0-9]+/delete', $route(VoitureController::class, 'confirmDelete', $managers));
-	$router->post('/voitures/@id:[0-9]+/delete', $route(VoitureController::class, 'delete', $managers));
+	$router->get('/voitures/@id:[0-9]+/delete', $route(VoitureController::class, 'confirmDelete', $administrators));
+	$router->post('/voitures/@id:[0-9]+/delete', $route(VoitureController::class, 'delete', $administrators));
 
 	$router->get('/reservations', $route(ReservationController::class, 'index', $roles));
 	$router->get('/reservations/create', $route(ReservationController::class, 'create', $roles));
@@ -78,8 +79,8 @@ $router->group('', function (Router $router) use ($route, $roles, $managers) {
 	$router->get('/frais/@id:[0-9]+', $route(FraisPlacementController::class, 'show', $managers));
 	$router->get('/frais/@id:[0-9]+/edit', $route(FraisPlacementController::class, 'edit', $managers));
 	$router->post('/frais/@id:[0-9]+/update', $route(FraisPlacementController::class, 'update', $managers));
-	$router->get('/frais/@id:[0-9]+/delete', $route(FraisPlacementController::class, 'confirmDelete', $managers));
-	$router->post('/frais/@id:[0-9]+/delete', $route(FraisPlacementController::class, 'delete', $managers));
+	$router->get('/frais/@id:[0-9]+/delete', $route(FraisPlacementController::class, 'confirmDelete', $administrators));
+	$router->post('/frais/@id:[0-9]+/delete', $route(FraisPlacementController::class, 'delete', $administrators));
 
 	$router->get('/hello-world/@name', function ($name) {
 		echo '<h1>Hello world! Oh hey ' . htmlspecialchars((string) $name, ENT_QUOTES, 'UTF-8') . '!</h1>';

@@ -2,6 +2,7 @@
 $e = static function ($value): string {
 	return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
 };
+$cspNonce = \Flight::get('csp_nonce');
 \app\utils\AuthSession::start();
 $user = \app\utils\AuthSession::user();
 $csrfToken = \app\utils\AuthSession::csrfToken();
@@ -42,4 +43,45 @@ $csrfToken = \app\utils\AuthSession::csrfToken();
 		<?php } ?>
 	</div>
 </nav>
+<?php
+$currentPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
+$segments = array_values(array_filter(explode('/', trim(is_string($currentPath) ? $currentPath : '/', '/'))));
+$sectionLabels = [
+	'passagers' => 'Passagers',
+	'chauffeurs' => 'Chauffeurs',
+	'voitures' => 'Véhicules',
+	'reservations' => 'Réservations',
+	'frais' => 'Frais',
+	'profil' => 'Mon profil',
+	'calendrier' => 'Calendrier',
+	'inscription' => 'Inscription',
+	'connexion' => 'Connexion',
+];
+$actionLabels = [
+	'create' => 'Nouveau',
+	'edit' => 'Modifier',
+	'delete' => 'Supprimer',
+	'update' => 'Enregistrer',
+];
+if (count($segments) > 1 && isset($sectionLabels[$segments[0]])) {
+	$breadcrumbPath = '';
+?>
+	<nav class="breadcrumbs" aria-label="Fil d’Ariane">
+		<a href="/accueil">Accueil</a>
+		<?php foreach ($segments as $index => $segment) {
+			$breadcrumbPath .= '/' . rawurlencode($segment);
+			$isCurrent = $index === count($segments) - 1;
+			$label = isset($sectionLabels[$segment])
+				? $sectionLabels[$segment]
+				: (isset($actionLabels[$segment]) ? $actionLabels[$segment] : (ctype_digit($segment) ? '#' . $segment : $segment));
+		?>
+			<span aria-hidden="true">/</span>
+			<?php if ($isCurrent) { ?>
+				<span aria-current="page"><?= $e($label) ?></span>
+			<?php } else { ?>
+				<a href="<?= $e($breadcrumbPath) ?>"><?= $e($label) ?></a>
+			<?php } ?>
+		<?php } ?>
+	</nav>
+<?php } ?>
 <?php } ?>

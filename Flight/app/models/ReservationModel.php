@@ -14,17 +14,42 @@ class ReservationModel
 		$this->db = $db;
 	}
 
-	public function all(?int $ownerId = null): array
+	public function all(
+		?int $ownerId = null,
+		array $filters = [],
+		string $sort = 'date_reservation',
+		string $direction = 'desc',
+		?int $limit = null,
+		int $offset = 0
+	): array
 	{
-		$sql = $this->selectSql();
-		$params = [];
-		if ($ownerId !== null) {
-			$sql .= ' WHERE r.utilisateur_id = ?';
-			$params[] = $ownerId;
+		[$where, $params] = $this->filterSql($ownerId, $filters);
+		$orderBy = [
+			'date_reservation' => 'r.date_reservation',
+			'date_depart' => 'd.date_depart',
+			'passager' => 'p.nom',
+			'statut' => 'r.statut',
+			'prix' => 'rp.prix_place',
+		][$sort] ?? 'r.date_reservation';
+		$direction = strtolower($direction) === 'asc' ? 'ASC' : 'DESC';
+		$sql = $this->selectSql() . $where . ' ORDER BY ' . $orderBy . ' ' . $direction . ', r.id DESC';
+		if ($limit !== null) {
+			$sql .= ' LIMIT ? OFFSET ?';
+			$params[] = max(1, min(100, $limit));
+			$params[] = max(0, $offset);
 		}
-		$rows = $this->db->fetchAll($sql . ' ORDER BY r.date_reservation DESC, r.id', $params);
+		$rows = $this->db->fetchAll($sql, $params);
 
 		return array_map([$this, 'rowToArray'], $rows);
+	}
+
+	public function countFiltered(?int $ownerId = null, array $filters = []): int
+	{
+		[$where, $params] = $this->filterSql($ownerId, $filters);
+		return (int) $this->db->fetchField(
+			'SELECT COUNT(DISTINCT r.id) ' . $this->fromSql() . $where,
+			$params
+		);
 	}
 
 	public function find(int $id, ?int $ownerId = null): ?array
@@ -228,10 +253,31 @@ class ReservationModel
 		}
 	}
 
-	public function delete(int $id): bool
+	public function cancel(int $id): bool
 	{
-		$statement = $this->db->runQuery('DELETE FROM reservation WHERE id = ?', [$id]);
-		return $statement->rowCount() > 0;
+		$this->db->beginTransaction();
+		try {
+			$statement = $this->db->runQuery(
+				'UPDATE reservation SET statut = \'annulee\'
+				WHERE id = ? AND statut <> \'annulee\'',
+				[$id]
+			);
+			if ($statement->rowCount() === 0) {
+				$this->db->rollBack();
+				return false;
+			}
+			$this->db->runQuery(
+				'UPDATE reservation_place SET statut = \'annulee\'
+				WHERE reservation_id = ? AND statut = \'reservee\'',
+				[$id]
+			);
+			$this->db->commit();
+			return true;
+		} finally {
+			if ($this->db->inTransaction()) {
+				$this->db->rollBack();
+			}
+		}
 	}
 
 	private function selectSql(): string
@@ -244,7 +290,12 @@ class ReservationModel
 				rp.prix_place, rp.poids_bagage_kg, rp.statut AS place_status,
 				d.date_depart, l.ville_depart, l.ville_arrivee,
 				v.immatriculation
-			FROM reservation r
+			' . $this->fromSql();
+	}
+
+	private function fromSql(): string
+	{
+		return 'FROM reservation r
 			JOIN passager p ON p.id = r.passager_id
 			JOIN utilisateur u ON u.id = r.utilisateur_id
 			LEFT JOIN reservation_place rp ON rp.id = (
@@ -254,6 +305,36 @@ class ReservationModel
 			LEFT JOIN depart d ON d.id = rp.depart_id
 			LEFT JOIN ligne l ON l.id = d.ligne_id
 			LEFT JOIN vehicule v ON v.id = d.vehicule_id';
+	}
+
+	private function filterSql(?int $ownerId, array $filters): array
+	{
+		$conditions = [];
+		$params = [];
+		if ($ownerId !== null) {
+			$conditions[] = 'r.utilisateur_id = ?';
+			$params[] = $ownerId;
+		}
+		if (isset($filters['q']) && $filters['q'] !== '') {
+			$conditions[] = '(lower(p.nom) LIKE lower(?) OR p.telephone LIKE ?
+				OR lower(l.ville_depart) LIKE lower(?) OR lower(l.ville_arrivee) LIKE lower(?))';
+			$search = '%' . $filters['q'] . '%';
+			array_push($params, $search, $search, $search, $search);
+		}
+		if (isset($filters['statut']) && $filters['statut'] !== '') {
+			$conditions[] = 'r.statut = ?';
+			$params[] = $filters['statut'];
+		}
+		if (isset($filters['date_debut']) && $filters['date_debut'] !== '') {
+			$conditions[] = 'date(d.date_depart) >= ?';
+			$params[] = $filters['date_debut'];
+		}
+		if (isset($filters['date_fin']) && $filters['date_fin'] !== '') {
+			$conditions[] = 'date(d.date_depart) <= ?';
+			$params[] = $filters['date_fin'];
+		}
+
+		return [$conditions === [] ? '' : ' WHERE ' . implode(' AND ', $conditions), $params];
 	}
 
 	private function rowToArray($row): array

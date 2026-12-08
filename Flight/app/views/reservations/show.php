@@ -15,6 +15,14 @@ require __DIR__ . '/../_header.php';
 		<dt>Statut</dt><dd><?= $e($reservation['status']) ?></dd>
 		<dt>Réservée le</dt><dd><?= $e($reservation['date_reservation']) ?></dd>
 	</dl>
-	<p class="actions"><a href="/reservations/<?= $e($reservation['reservation_id']) ?>/edit">Modifier</a><a href="/reservations/<?= $e($reservation['reservation_id']) ?>/delete">Supprimer</a><a href="/reservations">Retour à la liste</a></p>
+	<p class="actions">
+		<?php if (in_array($user['role'], ['gestionnaire', 'administrateur'], true)) { ?>
+			<a href="/reservations/<?= $e($reservation['reservation_id']) ?>/edit">Modifier</a>
+		<?php } ?>
+		<?php if ($reservation['status'] !== 'annulee') { ?>
+			<a href="/reservations/<?= $e($reservation['reservation_id']) ?>/delete">Annuler la réservation</a>
+		<?php } ?>
+		<a href="/reservations">Retour à la liste</a>
+	</p>
 </main>
 <?php require __DIR__ . '/../_footer.php'; ?>
