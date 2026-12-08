@@ -78,11 +78,13 @@ if (Debugger::$showBar === true && php_sapi_name() !== 'cli') {
  *           Database Service Setup           *
  **********************************************/
 $database = $config['database'] ?? [];
+$initializeSqliteSchema = false;
 if (!empty($database['host']) && !empty($database['dbname'])) {
 	$dsn = 'mysql:host=' . $database['host'] . ';dbname=' . $database['dbname'] . ';charset=utf8mb4';
 } else {
 	$filePath = $database['file_path'] ?? (__DIR__ . $ds . '..' . $ds . 'database.sqlite');
 	$dsn = 'sqlite:' . $filePath;
+	$initializeSqliteSchema = !is_file($filePath);
 }
 
 $pdoClass = Debugger::$showBar === true ? PdoQueryCapture::class : PdoWrapper::class;
@@ -93,6 +95,14 @@ $app->register('db', $pdoClass, [
 ]);
 if (strpos($dsn, 'sqlite:') === 0) {
 	$app->db()->exec('PRAGMA foreign_keys = ON');
+	if ($initializeSqliteSchema) {
+		$schemaPath = __DIR__ . $ds . '..' . $ds . '..' . $ds . 'schema.sql';
+		$schema = file_get_contents($schemaPath);
+		if ($schema === false) {
+			throw new RuntimeException('Unable to read the SQLite schema at ' . $schemaPath);
+		}
+		$app->db()->exec($schema);
+	}
 }
 
 /**********************************************

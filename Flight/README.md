@@ -57,13 +57,15 @@ __Note: If you run into an error similar to this `Failed to listen on localhost:
 
 ### Gestion des données de taxis
 
-The application uses SQLite by default at `app/database.sqlite`. Create the project tables once from the project root:
+The application uses SQLite by default at `app/database.sqlite`. On first startup, if this file does not exist, the application creates it and loads the tables from `schema.sql`.
+
+To initialize the database manually from the project root:
 
 ```bash
 sqlite3 app/database.sqlite < schema.sql
 ```
 
-`schema.sql` drops and recreates its tables. Back up an existing database before running it.
+`schema.sql` drops and recreates its tables. Run the command only for a new database; back up existing data first.
 
 Open `http://localhost:8000/inscription` to create an account or `/connexion` to sign in. Successful registration and login redirect to `/accueil`; use the navigation form to sign out. New accounts always receive the `utilisateur` role. To grant manager access for development, update the role directly in SQLite:
 
