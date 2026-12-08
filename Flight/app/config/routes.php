@@ -1,6 +1,7 @@
 <?php
 
 use app\controllers\AuthController;
+use app\controllers\CalendrierController;
 use app\controllers\ChauffeurController;
 use app\controllers\FraisPlacementController;
 use app\controllers\HomeController;
@@ -25,6 +26,7 @@ $route = static function (string $controller, string $method, ?array $allowedRol
 $router->group('', function (Router $router) use ($route, $roles, $managers) {
 	$router->get('/', $route(HomeController::class, 'index'));
 	$router->get('/accueil', $route(HomeController::class, 'index'));
+	$router->get('/calendrier', $route(CalendrierController::class, 'index'));
 
 	$router->get('/inscription', $route(AuthController::class, 'registerForm'));
 	$router->post('/inscription', $route(AuthController::class, 'register'));

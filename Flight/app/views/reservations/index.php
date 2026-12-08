@@ -7,7 +7,7 @@ require __DIR__ . '/../_header.php';
 	<p><a href="/reservations/create">Ajouter une réservation</a></p>
 	<?php if ($message !== null) { ?><p class="notice"><?= $e($message) ?></p><?php } ?>
 	<?php if ($reservations === []) { ?>
-		<p>Aucune réservation n’est enregistrée pour le moment.</p>
+		<p class="empty-state" role="status">Aucune réservation n’est enregistrée pour le moment.</p>
 	<?php } else { ?>
 		<table>
 			<thead><tr><th>Passager</th><th>Départ</th><th>Place</th><th>Prix (Ar)</th><th>Statut</th><th>Actions</th></tr></thead>

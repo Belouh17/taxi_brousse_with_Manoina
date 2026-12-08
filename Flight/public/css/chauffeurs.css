@@ -1,70 +1,637 @@
+:root {
+	color-scheme: light;
+	--blue: #1d4ed8;
+	--blue-dark: #142c4f;
+	--blue-soft: #eff6ff;
+	--red: #dc3545;
+	--red-soft: #fff1f2;
+	--yellow: #facc15;
+	--yellow-soft: #fff9db;
+	--ink: #111827;
+	--muted: #64748b;
+	--line: #dbe3ee;
+	--surface: #fff;
+	--page: #f3f6fb;
+}
+
+* {
+	box-sizing: border-box;
+}
+
+html {
+	min-height: 100%;
+	background-color: #102b4c;
+	background-image:
+		linear-gradient(125deg, rgba(16, 43, 76, .2), rgba(29, 78, 216, .12) 48%, rgba(220, 53, 69, .16)),
+		url("/images/route-graphic.svg");
+	background-position: center;
+	background-size: cover;
+	background-attachment: fixed;
+	scroll-behavior: smooth;
+}
+
 body {
-	font: 16px/1.5 system-ui, sans-serif;
-	max-width: 1000px;
-	margin: 2rem auto;
-	padding: 0 1rem;
-	color: #222;
+	position: relative;
+	isolation: isolate;
+	max-width: 1180px;
+	min-height: 100vh;
+	margin: 0 auto;
+	padding: 1.25rem clamp(1rem, 3vw, 2rem) 3rem;
+	color: var(--ink);
+	font: 16px/1.6 Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+body::before,
+body::after {
+	position: fixed;
+	z-index: -1;
+	width: 22rem;
+	height: 22rem;
+	border-radius: 50%;
+	filter: blur(72px);
+	opacity: .45;
+	content: "";
+	pointer-events: none;
+	animation: float-glow 18s ease-in-out infinite alternate;
+}
+
+body::before {
+	top: -9rem;
+	left: -8rem;
+	background: radial-gradient(circle, rgba(59, 130, 246, .9), rgba(59, 130, 246, 0) 70%);
+}
+
+body::after {
+	right: -8rem;
+	bottom: -10rem;
+	background: radial-gradient(circle, rgba(220, 53, 69, .8), rgba(250, 204, 21, 0) 72%);
+	animation-delay: -8s;
+	animation-direction: alternate-reverse;
 }
 
 nav,
 .actions {
 	display: flex;
-	gap: 1rem;
+	gap: .65rem;
 	flex-wrap: wrap;
 	align-items: center;
+}
+
+body > nav {
+	position: sticky;
+	top: .75rem;
+	z-index: 10;
+	justify-content: space-between;
+	gap: 1rem;
+	margin-bottom: 1.5rem;
+	padding: .75rem 1rem;
+	border: 1px solid rgba(20, 44, 79, .1);
+	border-top: 4px solid var(--yellow);
+	border-radius: 1rem;
+	background: rgba(255, 255, 255, .78);
+	box-shadow: 0 12px 32px rgba(20, 44, 79, .1);
+	backdrop-filter: blur(12px);
+	animation: slide-in .4s ease-out both;
+}
+
+.brand {
+	display: inline-flex;
+	align-items: center;
+	gap: .65rem;
+	margin-right: auto;
+	color: var(--blue-dark);
+	font-size: 1.05rem;
+	font-weight: 800;
+	letter-spacing: -.03em;
+	text-decoration: none;
+	white-space: nowrap;
+}
+
+.brand-mark {
+	display: grid;
+	width: 2.25rem;
+	height: 2.25rem;
+	place-items: center;
+	border-radius: .7rem;
+	background: var(--blue-dark);
+	box-shadow: inset 0 -4px 0 var(--yellow);
+	color: var(--surface);
+	font-size: .75rem;
+	letter-spacing: .04em;
+}
+
+.nav-links {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: flex-end;
+	gap: .35rem;
+}
+
+.nav-links a {
+	padding: .45rem .7rem;
+	border-radius: .65rem;
+	color: var(--blue-dark);
+	font-size: .92rem;
+	font-weight: 650;
+	text-decoration: none;
+	transition: color .18s ease, background-color .18s ease, transform .18s ease;
+}
+
+.nav-links a:hover {
+	transform: translateY(-2px);
+	background: var(--yellow-soft);
+	color: var(--blue);
+}
+
+.nav-links a.nav-cta {
+	background: var(--blue);
+	color: var(--surface);
+}
+
+.nav-links a.nav-cta:hover {
+	background: var(--red);
+	color: var(--surface);
 }
 
 .nav-form {
 	margin: 0;
 }
 
-nav {
-	border-bottom: 1px solid #ddd;
-	padding-bottom: 1rem;
-	margin-bottom: 2rem;
+body > main {
+	padding: clamp(1.25rem, 3vw, 2.25rem);
+	border: 1px solid rgba(255, 255, 255, .58);
+	border-radius: 1.25rem;
+	background: rgba(248, 250, 255, .78);
+	box-shadow: 0 22px 60px rgba(7, 18, 38, .2);
+	backdrop-filter: blur(22px) saturate(145%);
+	animation: fade-up .45s cubic-bezier(.2, .7, .2, 1) both;
+}
+
+h1,
+h2,
+h3 {
+	color: var(--blue-dark);
+	line-height: 1.2;
+}
+
+h1 {
+	margin-top: 0;
+	font-size: clamp(1.8rem, 4vw, 2.5rem);
+	letter-spacing: -.045em;
+}
+
+h1::after {
+	display: block;
+	width: 3.5rem;
+	height: .25rem;
+	margin-top: .65rem;
+	border-radius: 1rem;
+	background: var(--yellow);
+	content: "";
+}
+
+h2 {
+	letter-spacing: -.025em;
+}
+
+p {
+	color: #334155;
 }
 
 a {
-	color: #075985;
+	color: var(--blue);
+	text-underline-offset: .2em;
+	transition: color .18s ease;
+}
+
+a:hover {
+	color: var(--red);
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+	outline: 3px solid var(--yellow);
+	outline-offset: 3px;
+}
+
+button,
+.actions a {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-height: 2.55rem;
+	padding: .55rem .9rem;
+	border: 0;
+	border-radius: .7rem;
+	background: var(--blue);
+	box-shadow: 0 4px 10px rgba(29, 78, 216, .18);
+	color: var(--surface);
+	font: inherit;
+	font-weight: 700;
+	text-decoration: none;
+	cursor: pointer;
+	transition: transform .18s ease, background-color .18s ease, box-shadow .18s ease;
+}
+
+button:hover,
+.actions a:hover {
+	transform: translateY(-2px);
+	background: var(--blue-dark);
+	box-shadow: 0 7px 16px rgba(20, 44, 79, .2);
+	color: var(--surface);
+}
+
+form[action*="/delete"] button,
+.actions a[href*="/delete"] {
+	background: var(--red);
+}
+
+form[action*="/delete"] button:hover,
+.actions a[href*="/delete"]:hover {
+	background: #b42332;
 }
 
 table {
 	width: 100%;
-	border-collapse: collapse;
-	margin: 1rem 0;
+	margin: 1.25rem 0;
+	overflow: hidden;
+	border: 1px solid var(--line);
+	border-collapse: separate;
+	border-spacing: 0;
+	border-radius: .85rem;
+	background: var(--surface);
 }
 
 th,
 td {
-	padding: .65rem;
-	border-bottom: 1px solid #ddd;
+	padding: .8rem .85rem;
+	border-bottom: 1px solid var(--line);
 	text-align: left;
+}
+
+th {
+	background: var(--blue-dark);
+	color: var(--surface);
+	font-size: .9rem;
+	letter-spacing: .02em;
+}
+
+tbody tr:nth-child(even) {
+	background: #f8faff;
+}
+
+tbody tr:hover {
+	background: var(--yellow-soft);
+}
+
+tbody tr:last-child td {
+	border-bottom: 0;
 }
 
 label {
 	display: block;
 	margin: 1rem 0;
+	color: var(--blue-dark);
+	font-weight: 650;
 }
 
 input,
-select {
+select,
+textarea {
 	display: block;
 	width: min(100%, 32rem);
-	padding: .55rem;
-	margin-top: .25rem;
+	margin-top: .3rem;
+	padding: .7rem .8rem;
+	border: 1px solid #cbd5e1;
+	border-radius: .65rem;
+	background: var(--surface);
+	color: var(--ink);
+	font: inherit;
+	transition: border-color .18s ease, box-shadow .18s ease;
 }
 
-button {
-	padding: .55rem .9rem;
-	cursor: pointer;
+input:focus,
+select:focus,
+textarea:focus {
+	border-color: var(--blue);
+	box-shadow: 0 0 0 4px rgba(29, 78, 216, .12);
+	outline: 0;
+}
+
+.notice,
+.errors,
+.empty-state {
+	margin: 1rem 0;
+	padding: .9rem 1rem;
+	border-radius: .75rem;
+	animation: fade-up .35s ease-out both;
 }
 
 .notice {
-	padding: .75rem;
-	background: #e8f5e9;
+	border-left: 5px solid var(--yellow);
+	background: var(--yellow-soft);
+	color: #453600;
 }
 
 .errors {
-	padding: .75rem 1.5rem;
-	background: #ffebee;
+	border-left: 5px solid var(--red);
+	background: var(--red-soft);
+	color: #7f1d1d;
+}
+
+.empty-state {
+	padding: 1.5rem;
+	border: 1px dashed #93b4ec;
+	background: var(--blue-soft);
+	color: var(--blue-dark);
+	text-align: center;
+	font-weight: 600;
+}
+
+.calendar-controls {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	gap: 1rem;
+	margin: 1.5rem 0;
+}
+
+.calendar-controls h2 {
+	margin: 0;
+	text-align: center;
+}
+
+.calendar-controls a {
+	padding: .5rem .75rem;
+	border: 1px solid var(--line);
+	border-radius: .65rem;
+	background: var(--surface);
+	font-weight: 650;
+	text-decoration: none;
+}
+
+.calendar-controls a:hover {
+	border-color: var(--yellow);
+	background: var(--yellow-soft);
+}
+
+.calendar-disabled {
+	color: var(--muted);
+}
+
+.calendar-weekdays,
+.calendar-grid {
+	display: grid;
+	grid-template-columns: repeat(7, minmax(0, 1fr));
+	gap: .4rem;
+}
+
+.calendar-weekday {
+	padding: .55rem .25rem;
+	color: var(--blue-dark);
+	text-align: center;
+	font-size: .85rem;
+	font-weight: 800;
+}
+
+.calendar-cell {
+	min-height: 7rem;
+	padding: .55rem;
+	overflow: hidden;
+	border: 1px solid var(--line);
+	border-radius: .75rem;
+	background: var(--surface);
+	transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease;
+}
+
+.calendar-cell:not(.calendar-cell--empty):hover {
+	transform: translateY(-2px);
+	border-color: #9ab6ef;
+	box-shadow: 0 8px 18px rgba(20, 44, 79, .08);
+}
+
+.calendar-cell--empty {
+	background: #f7f9fc;
+}
+
+.calendar-cell--today {
+	border-color: #eab308;
+	background: var(--yellow-soft);
+	box-shadow: inset 0 0 0 1px var(--yellow);
+}
+
+.calendar-day-number {
+	color: var(--blue-dark);
+	font-weight: 800;
+}
+
+.calendar-events {
+	margin: .45rem 0 0;
+	padding: 0;
+	list-style: none;
+}
+
+.calendar-events li {
+	margin-top: .3rem;
+	font-size: .78rem;
+}
+
+.calendar-events a {
+	display: block;
+	padding: .25rem .35rem;
+	overflow-wrap: anywhere;
+	border-left: 3px solid var(--red);
+	border-radius: .25rem;
+	background: var(--blue-soft);
+	color: var(--blue-dark);
+	text-decoration: none;
+}
+
+.calendar-events a:hover {
+	background: var(--yellow-soft);
+	color: var(--blue);
+}
+
+.calendar-events time {
+	display: block;
+	color: var(--red);
+	font-weight: 800;
+}
+
+.calendar-trips {
+	margin-top: 2rem;
+}
+
+.trip-list {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+	gap: 1rem;
+}
+
+.trip-card {
+	padding: 1rem;
+	border: 1px solid var(--line);
+	border-top: 4px solid var(--yellow);
+	border-radius: .9rem;
+	background: linear-gradient(145deg, #fff 60%, #f5f8ff);
+	box-shadow: 0 8px 20px rgba(20, 44, 79, .06);
+	scroll-margin-top: 6rem;
+	transition: transform .2s ease, box-shadow .2s ease;
+}
+
+.trip-card:hover {
+	transform: translateY(-3px);
+	box-shadow: 0 14px 28px rgba(20, 44, 79, .12);
+}
+
+.trip-card h3 {
+	margin-top: 0;
+}
+
+.trip-card dl {
+	display: grid;
+	grid-template-columns: max-content 1fr;
+	gap: .4rem .75rem;
+}
+
+.trip-card dt {
+	color: var(--muted);
+	font-weight: 700;
+}
+
+.trip-card dd {
+	margin: 0;
+	color: var(--ink);
+}
+
+@keyframes fade-up {
+	from {
+		opacity: 0;
+		transform: translateY(12px);
+	}
+
+	to {
+		opacity: 1;
+		transform: translateY(0);
+	}
+}
+
+@keyframes slide-in {
+	from {
+		opacity: 0;
+		transform: translateY(-8px);
+	}
+
+	to {
+		opacity: 1;
+		transform: translateY(0);
+	}
+}
+
+@keyframes float-glow {
+	from {
+		transform: translate3d(-1rem, 0, 0) scale(.92);
+	}
+
+	to {
+		transform: translate3d(2rem, 1.5rem, 0) scale(1.08);
+	}
+}
+
+@media (max-width: 760px) {
+	body > nav {
+		position: static;
+		align-items: flex-start;
+		flex-direction: column;
+	}
+
+	.nav-links {
+		justify-content: flex-start;
+	}
+
+	table {
+		display: block;
+		overflow-x: auto;
+		white-space: nowrap;
+	}
+}
+
+@media (max-width: 600px) {
+	html {
+		background-attachment: scroll;
+	}
+
+	body > main {
+		padding: 1.1rem;
+		border-radius: 1rem;
+	}
+
+	.calendar-weekdays,
+	.calendar-grid {
+		gap: .2rem;
+	}
+
+	.calendar-cell {
+		min-height: 4.5rem;
+		padding: .3rem;
+		font-size: .78rem;
+	}
+
+	.calendar-events li {
+		font-size: .68rem;
+	}
+
+	.calendar-events a {
+		padding: .15rem 0;
+		overflow-wrap: normal;
+		border-left: 0;
+		background: transparent;
+		text-align: center;
+	}
+
+	.calendar-events time {
+		font-size: .58rem;
+		white-space: nowrap;
+	}
+
+	.calendar-events span {
+		display: none;
+	}
+
+	.calendar-controls {
+		gap: .35rem;
+		font-size: .8rem;
+	}
+
+	.calendar-controls a {
+		padding: .4rem;
+	}
+
+	.trip-card dl {
+		grid-template-columns: 1fr;
+		gap: .1rem;
+	}
+
+	.trip-card dd {
+		margin-bottom: .45rem;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	html {
+		scroll-behavior: auto;
+	}
+
+	*,
+	*::before,
+	*::after {
+		animation-duration: .01ms !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: .01ms !important;
+		scroll-behavior: auto !important;
+	}
 }

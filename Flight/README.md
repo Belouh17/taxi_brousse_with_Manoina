@@ -67,6 +67,14 @@ sqlite3 app/database.sqlite < schema.sql
 
 `schema.sql` drops and recreates its tables. Run the command only for a new database; back up existing data first.
 
+To add the demonstration records after the schema has been initialized:
+
+```bash
+sqlite3 app/database.sqlite < seed.sql
+```
+
+The seed can be run again without deleting records. Its local-only demo accounts are `demo.admin@taxi.test` / `TaxiAdmin2026!`, `demo.gestionnaire@taxi.test` / `TaxiManager2026!`, and `demo.utilisateur@taxi.test` / `TaxiUser2026!`. Change these passwords and do not use the demo accounts in production.
+
 Open `http://localhost:8000/inscription` to create an account or `/connexion` to sign in. Successful registration and login redirect to `/accueil`; use the navigation form to sign out. New accounts always receive the `utilisateur` role. To grant manager access for development, update the role directly in SQLite:
 
 ```bash
@@ -77,6 +85,7 @@ Role checks are applied on the server for every application route. Regular users
 
 Use these pages to list, add, view, edit, and delete records:
 
+- `http://localhost:8000/calendrier` (public monthly calendar of upcoming departures)
 - `http://localhost:8000/passagers` (with pagination and logical deletion)
 - `http://localhost:8000/chauffeurs`
 - `http://localhost:8000/voitures`

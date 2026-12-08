@@ -15,23 +15,29 @@ $csrfToken = \app\utils\AuthSession::csrfToken();
 	<link rel="stylesheet" href="/css/chauffeurs.css">
 </head>
 <body>
-<nav>
-	<a href="/accueil">Accueil</a>
-	<?php if ($user !== null) { ?>
-		<a href="/passagers">Passagers</a>
-		<a href="/reservations">Réservations</a>
-		<?php if ($user['role'] === 'gestionnaire' || $user['role'] === 'administrateur') { ?>
-			<a href="/chauffeurs">Chauffeurs</a>
-			<a href="/voitures">Véhicules</a>
-			<a href="/frais">Frais</a>
+<nav aria-label="Navigation principale">
+	<a class="brand" href="/accueil" aria-label="Taxi-Brousse, accueil">
+		<span class="brand-mark" aria-hidden="true">TB</span>
+		<span>Taxi-Brousse</span>
+	</a>
+	<div class="nav-links">
+		<a href="/calendrier">Calendrier</a>
+		<?php if ($user !== null) { ?>
+			<a href="/passagers">Passagers</a>
+			<a href="/reservations">Réservations</a>
+			<?php if ($user['role'] === 'gestionnaire' || $user['role'] === 'administrateur') { ?>
+				<a href="/chauffeurs">Chauffeurs</a>
+				<a href="/voitures">Véhicules</a>
+				<a href="/frais">Frais</a>
+			<?php } ?>
+			<a href="/profil">Mon profil</a>
+			<form class="nav-form" method="post" action="/deconnexion">
+				<input type="hidden" name="_csrf" value="<?= $e($csrfToken) ?>">
+				<button type="submit">Déconnexion</button>
+			</form>
+		<?php } else { ?>
+			<a href="/connexion">Connexion</a>
+			<a class="nav-cta" href="/inscription">Inscription</a>
 		<?php } ?>
-		<a href="/profil">Mon profil</a>
-		<form class="nav-form" method="post" action="/deconnexion">
-			<input type="hidden" name="_csrf" value="<?= $e($csrfToken) ?>">
-			<button type="submit">Déconnexion</button>
-		</form>
-	<?php } else { ?>
-		<a href="/connexion">Connexion</a>
-		<a href="/inscription">Inscription</a>
-	<?php } ?>
+	</div>
 </nav>

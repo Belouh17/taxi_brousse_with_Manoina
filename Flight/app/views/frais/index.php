@@ -7,7 +7,7 @@ require __DIR__ . '/../_header.php';
 	<p><a href="/frais/create">Ajouter des frais</a></p>
 	<?php if ($message !== null) { ?><p class="notice"><?= $e($message) ?></p><?php } ?>
 	<?php if ($frais === []) { ?>
-		<p>Aucun frais n’est enregistré pour le moment.</p>
+		<p class="empty-state" role="status">Aucun frais n’est enregistré pour le moment.</p>
 	<?php } else { ?>
 		<table>
 			<thead><tr><th>Date</th><th>Passager</th><th>Type</th><th>Montant (Ar)</th><th>Actions</th></tr></thead>

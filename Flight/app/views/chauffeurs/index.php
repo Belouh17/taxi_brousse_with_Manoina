@@ -10,7 +10,7 @@ require __DIR__ . '/_header.php';
 	<?php } ?>
 
 	<?php if ($chauffeurs === []) { ?>
-		<p>Aucun chauffeur n’est enregistré pour le moment.</p>
+		<p class="empty-state" role="status">Aucun chauffeur n’est enregistré pour le moment.</p>
 	<?php } else { ?>
 		<table>
 			<thead>

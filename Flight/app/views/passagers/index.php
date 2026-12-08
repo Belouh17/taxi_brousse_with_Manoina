@@ -7,7 +7,7 @@ require __DIR__ . '/../_header.php';
 	<p><a href="/passagers/create">Ajouter un passager</a></p>
 	<?php if ($message !== null) { ?><p class="notice"><?= $e($message) ?></p><?php } ?>
 	<?php if ($passagers === []) { ?>
-		<p>Aucun passager actif n’est enregistré pour le moment.</p>
+		<p class="empty-state" role="status">Aucun passager actif n’est enregistré pour le moment.</p>
 	<?php } else { ?>
 		<table>
 			<thead><tr><th>Nom</th><th>Téléphone</th><th>CIN</th><th>Actions</th></tr></thead>

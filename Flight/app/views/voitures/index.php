@@ -7,7 +7,7 @@ require __DIR__ . '/../_header.php';
 	<p><a href="/voitures/create">Ajouter une voiture</a></p>
 	<?php if ($message !== null) { ?><p class="notice"><?= $e($message) ?></p><?php } ?>
 	<?php if ($voitures === []) { ?>
-		<p>Aucune voiture n’est enregistrée pour le moment.</p>
+		<p class="empty-state" role="status">Aucune voiture n’est enregistrée pour le moment.</p>
 	<?php } else { ?>
 		<table>
 			<thead><tr><th>Immatriculation</th><th>Type</th><th>Véhicule</th><th>Année</th><th>Places</th><th>Statut</th><th>Actions</th></tr></thead>
