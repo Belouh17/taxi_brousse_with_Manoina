@@ -15,6 +15,7 @@ $csrfToken = \app\utils\AuthSession::csrfToken();
 	<link rel="stylesheet" href="/css/chauffeurs.css">
 </head>
 <body>
+<?php if (empty($dashboard)) { ?>
 <nav aria-label="Navigation principale">
 	<a class="brand" href="/accueil" aria-label="Taxi-Brousse, accueil">
 		<span class="brand-mark" aria-hidden="true">TB</span>
@@ -41,3 +42,4 @@ $csrfToken = \app\utils\AuthSession::csrfToken();
 		<?php } ?>
 	</div>
 </nav>
+<?php } ?>
