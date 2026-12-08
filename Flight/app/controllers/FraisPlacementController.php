@@ -35,10 +35,6 @@ class FraisPlacementController
 	public function store(): void
 	{
 		[$data, $errors] = $this->validate($this->requestData());
-		if (!isset($errors['frais_id']) && $this->frais->idExists($data['frais_id'])) {
-			$errors['frais_id'] = 'Cet identifiant est déjà utilisé.';
-		}
-
 		if ($errors !== []) {
 			$this->app->response()->status(422);
 			$this->renderForm($data, $errors, 'create');
@@ -80,7 +76,7 @@ class FraisPlacementController
 			return;
 		}
 
-		[$data, $errors] = $this->validate($this->requestData(), false);
+		[$data, $errors] = $this->validate($this->requestData());
 		if ($errors !== []) {
 			$this->app->response()->status(422);
 			$this->renderForm($data, $errors, 'edit', $fraisId);
@@ -112,7 +108,7 @@ class FraisPlacementController
 		$this->app->redirect('/frais?message=deleted');
 	}
 
-	private function validate(array $input, bool $creating = true): array
+	private function validate(array $input): array
 	{
 		$data = $this->emptyFrais();
 		foreach ($data as $field => $default) {
@@ -122,26 +118,25 @@ class FraisPlacementController
 		}
 
 		$errors = [];
-		if ($creating) {
-			$id = filter_var($data['frais_id'], FILTER_VALIDATE_INT);
-			if ($id === false || $id < 1) {
-				$errors['frais_id'] = 'L’identifiant doit être un entier positif.';
-			} else {
-				$data['frais_id'] = $id;
-			}
-		}
-
-		$reservationId = $data['reservation_id'] === '' ? null : filter_var($data['reservation_id'], FILTER_VALIDATE_INT);
-		if ($reservationId === false || ($reservationId !== null && ($reservationId < 1 || $this->reservations->find($reservationId) === null))) {
-			$errors['reservation_id'] = 'Veuillez choisir une réservation existante ou laisser ce champ vide.';
+		$reservationId = filter_var($data['reservation_id'], FILTER_VALIDATE_INT);
+		if ($reservationId === false || $reservationId < 1 || $this->reservations->find($reservationId) === null) {
+			$errors['reservation_id'] = 'Veuillez choisir une réservation existante.';
 		} else {
 			$data['reservation_id'] = $reservationId;
 		}
 
-		if (!preg_match('/^\d{1,8}(?:\.\d{1,2})?$/', $data['montant'])) {
-			$errors['montant'] = 'Le montant doit être positif et respecter le format DECIMAL(10, 2).';
+		$typeId = filter_var($data['type_frais_id'], FILTER_VALIDATE_INT);
+		if ($typeId === false || $typeId < 1 || !$this->frais->typeExists($typeId)) {
+			$errors['type_frais_id'] = 'Veuillez choisir un type de frais existant.';
 		} else {
-			$data['montant'] = number_format((float) $data['montant'], 2, '.', '');
+			$data['type_frais_id'] = $typeId;
+		}
+
+		$amount = filter_var($data['montant'], FILTER_VALIDATE_INT);
+		if ($amount === false || $amount < 0) {
+			$errors['montant'] = 'Le montant doit être un nombre entier positif ou nul (Ariary).';
+		} else {
+			$data['montant'] = $amount;
 		}
 
 		$date = \DateTime::createFromFormat('!Y-m-d', $data['date_frais']);
@@ -155,10 +150,10 @@ class FraisPlacementController
 	private function emptyFrais(): array
 	{
 		return [
-			'frais_id' => '',
 			'reservation_id' => '',
+			'type_frais_id' => '',
 			'montant' => '',
-			'date_frais' => '',
+			'date_frais' => date('Y-m-d'),
 		];
 	}
 
@@ -172,6 +167,7 @@ class FraisPlacementController
 		$this->app->render('frais/form', [
 			'frais' => $frais,
 			'reservations' => $this->reservations->all(),
+			'types' => $this->frais->types(),
 			'errors' => $errors,
 			'mode' => $mode,
 			'action' => $mode === 'create' ? '/frais' : '/frais/' . $id . '/update',

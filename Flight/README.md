@@ -60,17 +60,28 @@ __Note: If you run into an error similar to this `Failed to listen on localhost:
 The application uses SQLite by default at `app/database.sqlite`. Create the project tables once from the project root:
 
 ```bash
-sqlite3 app/database.sqlite < taxi.sql
+sqlite3 app/database.sqlite < schema.sql
 ```
+
+`schema.sql` drops and recreates its tables. Back up an existing database before running it.
+
+Open `http://localhost:8000/inscription` to create an account or `/connexion` to sign in. Successful registration and login redirect to `/accueil`; use the navigation form to sign out. New accounts always receive the `utilisateur` role. To grant manager access for development, update the role directly in SQLite:
+
+```bash
+sqlite3 app/database.sqlite "UPDATE utilisateur SET role = 'administrateur' WHERE email = 'your-email@example.com';"
+```
+
+Role checks are applied on the server for every application route. Regular users can manage passagers and their own reservations; vehicle, chauffeur, and fee management requires the manager or administrator role.
 
 Use these pages to list, add, view, edit, and delete records:
 
+- `http://localhost:8000/passagers` (with pagination and logical deletion)
 - `http://localhost:8000/chauffeurs`
 - `http://localhost:8000/voitures`
 - `http://localhost:8000/reservations`
 - `http://localhost:8000/frais`
 
-Chauffeur IDs are generated automatically. The IDs for voitures, reservations, and frais are entered manually because their primary keys in `taxi.sql` are not auto-incrementing. Related records must be removed or reassigned before their parent record can be deleted. The SQLite file path can be changed in `app/config/config.php`.
+Foreign-key enforcement is enabled on the SQLite connection. Reservation and fee forms require their related passager, user, departure, and fee-type records to exist first. The SQLite file path can be changed in `app/config/config.php`.
 
 ### Docker Setup
 

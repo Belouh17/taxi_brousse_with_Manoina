@@ -17,11 +17,13 @@ class FraisPlacementModel
 	public function all(): array
 	{
 		$rows = $this->db->fetchAll(
-			'SELECT f.frais_id, f.reservation_id, f.montant, f.date_frais,
-				r.reservation_date, r.numero_place
-			FROM frais_placement f
-			LEFT JOIN reservation_place_voiture r ON r.reservation_id = f.reservation_id
-			ORDER BY f.date_frais DESC, f.frais_id'
+			'SELECT f.id AS frais_id, f.reservation_id, f.type_frais_id, f.montant, f.date_frais,
+				tf.libelle AS type_frais, r.passager_id, p.nom AS passager_name
+			FROM frais f
+			JOIN type_frais tf ON tf.id = f.type_frais_id
+			JOIN reservation r ON r.id = f.reservation_id
+			JOIN passager p ON p.id = r.passager_id
+			ORDER BY f.date_frais DESC, f.id'
 		);
 
 		return array_map([$this, 'rowToArray'], $rows);
@@ -30,11 +32,13 @@ class FraisPlacementModel
 	public function find(int $id): ?array
 	{
 		$row = $this->db->fetchRow(
-			'SELECT f.frais_id, f.reservation_id, f.montant, f.date_frais,
-				r.reservation_date, r.numero_place
-			FROM frais_placement f
-			LEFT JOIN reservation_place_voiture r ON r.reservation_id = f.reservation_id
-			WHERE f.frais_id = ?',
+			'SELECT f.id AS frais_id, f.reservation_id, f.type_frais_id, f.montant, f.date_frais,
+				tf.libelle AS type_frais, r.passager_id, p.nom AS passager_name
+			FROM frais f
+			JOIN type_frais tf ON tf.id = f.type_frais_id
+			JOIN reservation r ON r.id = f.reservation_id
+			JOIN passager p ON p.id = r.passager_id
+			WHERE f.id = ?',
 			[$id]
 		);
 		$data = $this->rowToArray($row);
@@ -45,43 +49,48 @@ class FraisPlacementModel
 	public function idExists(int $id): bool
 	{
 		return $this->rowToArray($this->db->fetchRow(
-			'SELECT frais_id FROM frais_placement WHERE frais_id = ?',
+			'SELECT id FROM frais WHERE id = ?',
 			[$id]
 		)) !== [];
 	}
 
-	public function create(array $data): void
+	public function types(): array
+	{
+		$rows = $this->db->fetchAll('SELECT id, libelle FROM type_frais ORDER BY libelle');
+		return array_map([$this, 'rowToArray'], $rows);
+	}
+
+	public function typeExists(int $id): bool
+	{
+		return $this->rowToArray($this->db->fetchRow(
+			'SELECT id FROM type_frais WHERE id = ?',
+			[$id]
+		)) !== [];
+	}
+
+	public function create(array $data): int
 	{
 		$this->db->runQuery(
-			'INSERT INTO frais_placement (frais_id, reservation_id, montant, date_frais)
+			'INSERT INTO frais (reservation_id, type_frais_id, montant, date_frais)
 			VALUES (?, ?, ?, ?)',
-			[
-				$data['frais_id'],
-				$data['reservation_id'],
-				$data['montant'],
-				$data['date_frais'],
-			]
+			[$data['reservation_id'], $data['type_frais_id'], $data['montant'], $data['date_frais']]
 		);
+
+		return (int) $this->db->lastInsertId();
 	}
 
 	public function update(int $id, array $data): void
 	{
 		$this->db->runQuery(
-			'UPDATE frais_placement
-			SET reservation_id = ?, montant = ?, date_frais = ?
-			WHERE frais_id = ?',
-			[
-				$data['reservation_id'],
-				$data['montant'],
-				$data['date_frais'],
-				$id,
-			]
+			'UPDATE frais SET reservation_id = ?, type_frais_id = ?, montant = ?, date_frais = ?
+			WHERE id = ?',
+			[$data['reservation_id'], $data['type_frais_id'], $data['montant'], $data['date_frais'], $id]
 		);
 	}
 
 	public function delete(int $id): bool
 	{
-		$statement = $this->db->runQuery('DELETE FROM frais_placement WHERE frais_id = ?', [$id]);
+		$statement = $this->db->runQuery('DELETE FROM frais WHERE id = ?', [$id]);
 		return $statement->rowCount() > 0;
 	}
 

@@ -14,7 +14,7 @@ require __DIR__ . '/_header.php';
 		<dt>Date d’embauche</dt>
 		<dd><?= $e($chauffeur['hire_date']) ?></dd>
 		<dt>Statut</dt>
-		<dd><?= $chauffeur['status'] === 'active' ? 'Actif' : ($chauffeur['status'] === 'inactive' ? 'Inactif' : $e($chauffeur['status'])) ?></dd>
+		<dd><?= $e(['actif' => 'Actif', 'en_conge' => 'En congé', 'suspendu' => 'Suspendu', 'parti' => 'Parti'][$chauffeur['status']] ?? $chauffeur['status']) ?></dd>
 	</dl>
 	<p class="actions">
 		<a href="/chauffeurs/<?= $e($chauffeur['chauffeur_id']) ?>/edit">Modifier</a>

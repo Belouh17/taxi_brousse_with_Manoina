@@ -2,30 +2,27 @@
 
 namespace app\controllers;
 
-use app\models\ChauffeurModel;
 use app\models\ReservationModel;
-use app\models\VoitureModel;
+use app\utils\AuthSession;
 use flight\Engine;
 
 class ReservationController
 {
 	private Engine $app;
 	private ReservationModel $reservations;
-	private ChauffeurModel $chauffeurs;
-	private VoitureModel $voitures;
 
 	public function __construct(Engine $app)
 	{
 		$this->app = $app;
 		$this->reservations = new ReservationModel($app->db());
-		$this->chauffeurs = new ChauffeurModel($app->db());
-		$this->voitures = new VoitureModel($app->db());
 	}
 
 	public function index(): void
 	{
+		$user = AuthSession::user();
+		$ownerId = $user['role'] === 'utilisateur' ? (int) $user['id'] : null;
 		$this->app->render('reservations/index', [
-			'reservations' => $this->reservations->all(),
+			'reservations' => $this->reservations->all($ownerId),
 			'message' => $this->message(),
 		]);
 	}
@@ -38,23 +35,20 @@ class ReservationController
 	public function store(): void
 	{
 		[$data, $errors] = $this->validate($this->requestData());
-		if (!isset($errors['reservation_id']) && $this->reservations->idExists($data['reservation_id'])) {
-			$errors['reservation_id'] = 'Cet identifiant est déjà utilisé.';
-		}
-
 		if ($errors !== []) {
 			$this->app->response()->status(422);
 			$this->renderForm($data, $errors, 'create');
 			return;
 		}
 
+		$data['utilisateur_id'] = (int) AuthSession::user()['id'];
 		$this->reservations->create($data);
 		$this->app->redirect('/reservations?message=created');
 	}
 
 	public function show(string $id): void
 	{
-		$reservation = $this->reservations->find((int) $id);
+		$reservation = $this->reservations->find((int) $id, $this->ownerId());
 		if ($reservation === null) {
 			$this->notFound();
 			return;
@@ -77,13 +71,13 @@ class ReservationController
 	public function update(string $id): void
 	{
 		$reservationId = (int) $id;
-		$reservation = $this->reservations->find($reservationId);
-		if ($reservation === null) {
+		$current = $this->reservations->find($reservationId);
+		if ($current === null) {
 			$this->notFound();
 			return;
 		}
 
-		[$data, $errors] = $this->validate($this->requestData(), false);
+		[$data, $errors] = $this->validate($this->requestData(), $current);
 		if ($errors !== []) {
 			$this->app->response()->status(422);
 			$this->renderForm($data, $errors, 'edit', $reservationId);
@@ -96,7 +90,7 @@ class ReservationController
 
 	public function confirmDelete(string $id): void
 	{
-		$reservation = $this->reservations->find((int) $id);
+		$reservation = $this->reservations->find((int) $id, $this->ownerId());
 		if ($reservation === null) {
 			$this->notFound();
 			return;
@@ -104,13 +98,17 @@ class ReservationController
 
 		$this->app->render('reservations/delete', [
 			'reservation' => $reservation,
-			'blocked' => $this->reservations->hasFees((int) $id),
+			'blocked' => $this->reservations->hasPayments((int) $id),
 		]);
 	}
 
 	public function delete(string $id): void
 	{
-		if ($this->reservations->hasFees((int) $id)) {
+		if ($this->reservations->find((int) $id, $this->ownerId()) === null) {
+			$this->notFound();
+			return;
+		}
+		if ($this->reservations->hasPayments((int) $id)) {
 			$this->app->response()->status(409);
 			$this->confirmDelete($id);
 			return;
@@ -123,7 +121,7 @@ class ReservationController
 		$this->app->redirect('/reservations?message=deleted');
 	}
 
-	private function validate(array $input, bool $creating = true): array
+	private function validate(array $input, ?array $current = null): array
 	{
 		$data = $this->emptyReservation();
 		foreach ($data as $field => $default) {
@@ -131,36 +129,48 @@ class ReservationController
 				$data[$field] = trim((string) $input[$field]);
 			}
 		}
-
 		$errors = [];
-		if ($creating) {
-			$id = filter_var($data['reservation_id'], FILTER_VALIDATE_INT);
-			if ($id === false || $id < 1) {
-				$errors['reservation_id'] = 'L’identifiant doit être un entier positif.';
-			} else {
-				$data['reservation_id'] = $id;
-			}
+		$passagerId = filter_var($data['passager_id'], FILTER_VALIDATE_INT);
+		if ($passagerId === false || $passagerId < 1 || !$this->reservations->passagerExists($passagerId)) {
+			$errors['passager_id'] = 'Veuillez choisir un passager existant.';
+		} else {
+			$data['passager_id'] = $passagerId;
 		}
 
-		foreach (['chauffeur_id' => $this->chauffeurs, 'voiture_id' => $this->voitures] as $field => $model) {
-			$value = $data[$field] === '' ? null : filter_var($data[$field], FILTER_VALIDATE_INT);
-			if ($value === false || ($value !== null && ($value < 1 || $model->find($value) === null))) {
-				$errors[$field] = 'Veuillez choisir une valeur existante ou laisser ce champ vide.';
-			} else {
-				$data[$field] = $value;
-			}
+		if (!in_array($data['statut'], ['en_attente', 'payee', 'annulee'], true)) {
+			$errors['statut'] = 'Veuillez choisir un statut valide.';
 		}
 
-		$date = \DateTime::createFromFormat('!Y-m-d', $data['reservation_date']);
-		if ($date === false || $date->format('Y-m-d') !== $data['reservation_date']) {
-			$errors['reservation_date'] = 'La date de réservation est obligatoire et doit être valide.';
+		$departureId = filter_var($data['depart_id'], FILTER_VALIDATE_INT);
+		$departure = $departureId !== false && $departureId > 0
+			? $this->reservations->departInfo($departureId)
+			: null;
+		if ($departure === null || ($departure['statut'] !== 'planifie' && (int) ($current['depart_id'] ?? 0) !== $departureId)) {
+			$errors['depart_id'] = 'Veuillez choisir un départ planifié existant.';
+		} else {
+			$data['depart_id'] = $departureId;
 		}
 
 		$seat = filter_var($data['numero_place'], FILTER_VALIDATE_INT);
-		if ($seat === false || $seat < 1) {
-			$errors['numero_place'] = 'Le numéro de place doit être un entier positif.';
+		if ($seat === false || $seat < 1 || ($departure !== null && $seat > (int) $departure['nb_places'])) {
+			$errors['numero_place'] = 'Le numéro de place dépasse la capacité du véhicule.';
 		} else {
 			$data['numero_place'] = $seat;
+		}
+
+		$baggage = filter_var($data['poids_bagage_kg'], FILTER_VALIDATE_INT);
+		if ($baggage === false || $baggage < 0) {
+			$errors['poids_bagage_kg'] = 'Le poids du bagage doit être un entier positif ou nul.';
+		} else {
+			$data['poids_bagage_kg'] = $baggage;
+		}
+
+		if ($departure !== null && $seat !== false && $data['statut'] !== 'annulee') {
+			$placeId = $current['reservation_place_id'] ?? null;
+			$exceptPlaceId = $placeId === null ? null : (int) $placeId;
+			if (!$this->reservations->seatIsAvailable($departureId, $seat, $exceptPlaceId)) {
+				$errors['numero_place'] = 'Cette place est déjà réservée pour ce départ.';
+			}
 		}
 
 		return [$data, $errors];
@@ -169,11 +179,11 @@ class ReservationController
 	private function emptyReservation(): array
 	{
 		return [
-			'reservation_id' => '',
-			'chauffeur_id' => '',
-			'voiture_id' => '',
-			'reservation_date' => '',
+			'passager_id' => '',
+			'statut' => 'en_attente',
+			'depart_id' => '',
 			'numero_place' => '',
+			'poids_bagage_kg' => '0',
 		];
 	}
 
@@ -184,10 +194,13 @@ class ReservationController
 
 	private function renderForm(array $reservation, array $errors, string $mode, ?int $id = null): void
 	{
+		$currentDeparture = isset($reservation['depart_id']) && is_numeric($reservation['depart_id'])
+			? (int) $reservation['depart_id']
+			: null;
 		$this->app->render('reservations/form', [
 			'reservation' => $reservation,
-			'chauffeurs' => $this->chauffeurs->all(),
-			'voitures' => $this->voitures->all(),
+			'passagers' => $this->reservations->passagers(),
+			'departs' => $this->reservations->departs($currentDeparture),
 			'errors' => $errors,
 			'mode' => $mode,
 			'action' => $mode === 'create' ? '/reservations' : '/reservations/' . $id . '/update',
@@ -211,5 +224,13 @@ class ReservationController
 	{
 		$this->app->response()->status(404);
 		$this->app->render('reservations/not_found');
+	}
+
+	private function ownerId(): ?int
+	{
+		$user = AuthSession::user();
+		return $user !== null && $user['role'] === 'utilisateur'
+			? (int) $user['id']
+			: null;
 	}
 }

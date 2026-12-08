@@ -144,7 +144,7 @@ class ChauffeurController
 			'phone_number' => '',
 			'email' => '',
 			'hire_date' => '',
-			'status' => 'active',
+			'status' => 'actif',
 		];
 	}
 
@@ -158,8 +158,8 @@ class ChauffeurController
 		}
 
 		$errors = [];
-		if ($data['name'] === '' || $this->length($data['name']) > 100) {
-			$errors['name'] = 'Le nom est obligatoire (100 caractères maximum).';
+		if ($this->length($data['name']) < 2 || $this->length($data['name']) > 100) {
+			$errors['name'] = 'Le nom doit contenir entre 2 et 100 caractères.';
 		}
 		if ($data['license_number'] === '' || $this->length($data['license_number']) > 50) {
 			$errors['license_number'] = 'Le numéro de permis est obligatoire (50 caractères maximum).';
@@ -175,7 +175,7 @@ class ChauffeurController
 		if ($date === false || $date->format('Y-m-d') !== $data['hire_date']) {
 			$errors['hire_date'] = 'La date d’embauche est obligatoire et doit être valide.';
 		}
-		if (!in_array($data['status'], ['active', 'inactive'], true)) {
+		if (!in_array($data['status'], ['actif', 'en_conge', 'suspendu', 'parti'], true)) {
 			$errors['status'] = 'Veuillez choisir un statut valide.';
 		}
 

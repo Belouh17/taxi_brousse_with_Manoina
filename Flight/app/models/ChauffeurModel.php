@@ -17,8 +17,9 @@ class ChauffeurModel
 	public function all(): array
 	{
 		$rows = $this->db->fetchAll(
-			'SELECT chauffeur_id, name, license_number, phone_number, email, hire_date, status
-			FROM chauffeur ORDER BY name'
+			'SELECT id AS chauffeur_id, nom AS name, numero_permis AS license_number,
+				telephone AS phone_number, email, date_embauche AS hire_date, statut AS status
+			FROM chauffeur ORDER BY nom, id'
 		);
 
 		return array_map([$this, 'rowToArray'], $rows);
@@ -27,8 +28,9 @@ class ChauffeurModel
 	public function find(int $id): ?array
 	{
 		$row = $this->db->fetchRow(
-			'SELECT chauffeur_id, name, license_number, phone_number, email, hire_date, status
-			FROM chauffeur WHERE chauffeur_id = ?',
+			'SELECT id AS chauffeur_id, nom AS name, numero_permis AS license_number,
+				telephone AS phone_number, email, date_embauche AS hire_date, statut AS status
+			FROM chauffeur WHERE id = ?',
 			[$id]
 		);
 		$data = $this->rowToArray($row);
@@ -38,10 +40,10 @@ class ChauffeurModel
 
 	public function licenseNumberExists(string $licenseNumber, ?int $exceptId = null): bool
 	{
-		$sql = 'SELECT chauffeur_id FROM chauffeur WHERE license_number = ?';
+		$sql = 'SELECT id FROM chauffeur WHERE numero_permis = ?';
 		$params = [$licenseNumber];
 		if ($exceptId !== null) {
-			$sql .= ' AND chauffeur_id <> ?';
+			$sql .= ' AND id <> ?';
 			$params[] = $exceptId;
 		}
 
@@ -51,7 +53,7 @@ class ChauffeurModel
 	public function create(array $data): int
 	{
 		$this->db->runQuery(
-			'INSERT INTO chauffeur (name, license_number, phone_number, email, hire_date, status)
+			'INSERT INTO chauffeur (nom, numero_permis, telephone, email, date_embauche, statut)
 			VALUES (?, ?, ?, ?, ?, ?)',
 			[
 				$data['name'],
@@ -70,8 +72,8 @@ class ChauffeurModel
 	{
 		$this->db->runQuery(
 			'UPDATE chauffeur
-			SET name = ?, license_number = ?, phone_number = ?, email = ?, hire_date = ?, status = ?
-			WHERE chauffeur_id = ?',
+			SET nom = ?, numero_permis = ?, telephone = ?, email = ?, date_embauche = ?, statut = ?
+			WHERE id = ?',
 			[
 				$data['name'],
 				$data['license_number'],
@@ -86,22 +88,18 @@ class ChauffeurModel
 
 	public function delete(int $id): bool
 	{
-		$statement = $this->db->runQuery('DELETE FROM chauffeur WHERE chauffeur_id = ?', [$id]);
+		$statement = $this->db->runQuery('DELETE FROM chauffeur WHERE id = ?', [$id]);
 		return $statement->rowCount() > 0;
 	}
 
 	public function hasRelatedRecords(int $id): bool
 	{
-		$vehicle = $this->rowToArray($this->db->fetchRow(
-			'SELECT voiture_id FROM voiture WHERE chauffeur_id = ? LIMIT 1',
-			[$id]
-		));
-		$reservation = $this->rowToArray($this->db->fetchRow(
-			'SELECT reservation_id FROM reservation_place_voiture WHERE chauffeur_id = ? LIMIT 1',
+		$departure = $this->rowToArray($this->db->fetchRow(
+			'SELECT id FROM depart WHERE chauffeur_id = ? LIMIT 1',
 			[$id]
 		));
 
-		return $vehicle !== [] || $reservation !== [];
+		return $departure !== [];
 	}
 
 	private function rowToArray($row): array

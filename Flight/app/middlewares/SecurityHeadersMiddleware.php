@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace app\middlewares;
 
 use flight\Engine;
+use app\utils\AuthSession;
 use Tracy\Debugger;
 
 class SecurityHeadersMiddleware
@@ -17,6 +18,7 @@ class SecurityHeadersMiddleware
 	
 	public function before(array $params): void
 	{
+		AuthSession::start();
 		$nonce = $this->app->get('csp_nonce');
 
 		// development mode to execute Tracy debug bar CSS

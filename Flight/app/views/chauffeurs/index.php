@@ -30,7 +30,7 @@ require __DIR__ . '/_header.php';
 						<td><?= $e($chauffeur['license_number']) ?></td>
 						<td><?= $e($chauffeur['phone_number'] ?? '') ?></td>
 						<td><?= $e($chauffeur['hire_date']) ?></td>
-						<td><?= $chauffeur['status'] === 'active' ? 'Actif' : ($chauffeur['status'] === 'inactive' ? 'Inactif' : $e($chauffeur['status'])) ?></td>
+						<td><?= $e(['actif' => 'Actif', 'en_conge' => 'En congé', 'suspendu' => 'Suspendu', 'parti' => 'Parti'][$chauffeur['status']] ?? $chauffeur['status']) ?></td>
 						<td class="actions">
 							<a href="/chauffeurs/<?= $e($chauffeur['chauffeur_id']) ?>">Détail</a>
 							<a href="/chauffeurs/<?= $e($chauffeur['chauffeur_id']) ?>/edit">Modifier</a>

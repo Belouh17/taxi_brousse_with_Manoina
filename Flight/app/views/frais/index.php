@@ -1,23 +1,23 @@
 <?php
-$title = 'Liste des frais de placement';
+$title = 'Liste des frais';
 require __DIR__ . '/../_header.php';
 ?>
 <main>
-	<h1>Frais de placement</h1>
+	<h1>Frais de réservation</h1>
 	<p><a href="/frais/create">Ajouter des frais</a></p>
 	<?php if ($message !== null) { ?><p class="notice"><?= $e($message) ?></p><?php } ?>
 	<?php if ($frais === []) { ?>
 		<p>Aucun frais n’est enregistré pour le moment.</p>
 	<?php } else { ?>
 		<table>
-			<thead><tr><th>Date</th><th>Montant</th><th>Réservation</th><th>Place</th><th>Actions</th></tr></thead>
+			<thead><tr><th>Date</th><th>Passager</th><th>Type</th><th>Montant (Ar)</th><th>Actions</th></tr></thead>
 			<tbody>
 				<?php foreach ($frais as $item) { ?>
 					<tr>
 						<td><?= $e($item['date_frais']) ?></td>
+						<td><?= $e($item['passager_name']) ?></td>
+						<td><?= $e($item['type_frais']) ?></td>
 						<td><?= $e($item['montant']) ?></td>
-						<td><?= $item['reservation_id'] === null ? 'Non affectée' : $e($item['reservation_id']) ?></td>
-						<td><?= $e($item['numero_place'] ?? '') ?></td>
 						<td class="actions">
 							<a href="/frais/<?= $e($item['frais_id']) ?>">Détail</a>
 							<a href="/frais/<?= $e($item['frais_id']) ?>/edit">Modifier</a>

@@ -91,6 +91,9 @@ $app->register('db', $pdoClass, [
 	$database['user'] ?? null,
 	$database['password'] ?? null,
 ]);
+if (strpos($dsn, 'sqlite:') === 0) {
+	$app->db()->exec('PRAGMA foreign_keys = ON');
+}
 
 /**********************************************
  *         Third-Party Integrations           *

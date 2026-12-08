@@ -13,6 +13,7 @@ require __DIR__ . '/_header.php';
 	<?php } ?>
 
 	<form method="post" action="<?= $e($action) ?>">
+		<input type="hidden" name="_csrf" value="<?= $e($csrfToken) ?>">
 		<label>
 			Nom complet
 			<input type="text" name="name" maxlength="100" required value="<?= $e($chauffeur['name'] ?? '') ?>">
@@ -36,8 +37,10 @@ require __DIR__ . '/_header.php';
 		<label>
 			Statut
 			<select name="status" required>
-				<option value="active" <?= ($chauffeur['status'] ?? 'active') === 'active' ? 'selected' : '' ?>>Actif</option>
-				<option value="inactive" <?= ($chauffeur['status'] ?? '') === 'inactive' ? 'selected' : '' ?>>Inactif</option>
+				<option value="actif" <?= ($chauffeur['status'] ?? 'actif') === 'actif' ? 'selected' : '' ?>>Actif</option>
+				<option value="en_conge" <?= ($chauffeur['status'] ?? '') === 'en_conge' ? 'selected' : '' ?>>En congé</option>
+				<option value="suspendu" <?= ($chauffeur['status'] ?? '') === 'suspendu' ? 'selected' : '' ?>>Suspendu</option>
+				<option value="parti" <?= ($chauffeur['status'] ?? '') === 'parti' ? 'selected' : '' ?>>Parti</option>
 			</select>
 		</label>
 		<div class="actions">

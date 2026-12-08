@@ -2,6 +2,9 @@
 $e = static function ($value): string {
 	return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
 };
+\app\utils\AuthSession::start();
+$user = \app\utils\AuthSession::user();
+$csrfToken = \app\utils\AuthSession::csrfToken();
 ?>
 <!doctype html>
 <html lang="fr">
@@ -13,8 +16,22 @@ $e = static function ($value): string {
 </head>
 <body>
 <nav>
-	<a href="/chauffeurs">Chauffeurs</a>
-	<a href="/voitures">Voitures</a>
-	<a href="/reservations">Réservations</a>
-	<a href="/frais">Frais de placement</a>
+	<a href="/accueil">Accueil</a>
+	<?php if ($user !== null) { ?>
+		<a href="/passagers">Passagers</a>
+		<a href="/reservations">Réservations</a>
+		<?php if ($user['role'] === 'gestionnaire' || $user['role'] === 'administrateur') { ?>
+			<a href="/chauffeurs">Chauffeurs</a>
+			<a href="/voitures">Véhicules</a>
+			<a href="/frais">Frais</a>
+		<?php } ?>
+		<a href="/profil">Mon profil</a>
+		<form class="nav-form" method="post" action="/deconnexion">
+			<input type="hidden" name="_csrf" value="<?= $e($csrfToken) ?>">
+			<button type="submit">Déconnexion</button>
+		</form>
+	<?php } else { ?>
+		<a href="/connexion">Connexion</a>
+		<a href="/inscription">Inscription</a>
+	<?php } ?>
 </nav>

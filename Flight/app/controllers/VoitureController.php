@@ -2,7 +2,6 @@
 
 namespace app\controllers;
 
-use app\models\ChauffeurModel;
 use app\models\VoitureModel;
 use flight\Engine;
 
@@ -10,13 +9,11 @@ class VoitureController
 {
 	private Engine $app;
 	private VoitureModel $voitures;
-	private ChauffeurModel $chauffeurs;
 
 	public function __construct(Engine $app)
 	{
 		$this->app = $app;
 		$this->voitures = new VoitureModel($app->db());
-		$this->chauffeurs = new ChauffeurModel($app->db());
 	}
 
 	public function index(): void
@@ -35,9 +32,6 @@ class VoitureController
 	public function store(): void
 	{
 		[$data, $errors] = $this->validate($this->requestData());
-		if (!isset($errors['voiture_id']) && $this->voitures->idExists($data['voiture_id'])) {
-			$errors['voiture_id'] = 'Cet identifiant est déjà utilisé.';
-		}
 		if (!isset($errors['license_plate']) && $this->voitures->licensePlateExists($data['license_plate'])) {
 			$errors['license_plate'] = 'Cette plaque est déjà utilisée.';
 		}
@@ -83,7 +77,7 @@ class VoitureController
 			return;
 		}
 
-		[$data, $errors] = $this->validate($this->requestData(), false);
+		[$data, $errors] = $this->validate($this->requestData());
 		if (!isset($errors['license_plate']) && $this->voitures->licensePlateExists($data['license_plate'], $voitureId)) {
 			$errors['license_plate'] = 'Cette plaque est déjà utilisée.';
 		}
@@ -127,7 +121,7 @@ class VoitureController
 		$this->app->redirect('/voitures?message=deleted');
 	}
 
-	private function validate(array $input, bool $creating = true): array
+	private function validate(array $input): array
 	{
 		$data = $this->emptyVoiture();
 		foreach ($data as $field => $default) {
@@ -137,14 +131,6 @@ class VoitureController
 		}
 
 		$errors = [];
-		if ($creating) {
-			$id = filter_var($data['voiture_id'], FILTER_VALIDATE_INT);
-			if ($id === false || $id < 1) {
-				$errors['voiture_id'] = 'L’identifiant doit être un entier positif.';
-			} else {
-				$data['voiture_id'] = $id;
-			}
-		}
 		foreach (['make' => 50, 'model' => 50] as $field => $maxLength) {
 			if ($data[$field] === '' || $this->length($data[$field]) > $maxLength) {
 				$errors[$field] = 'Ce champ est obligatoire (' . $maxLength . ' caractères maximum).';
@@ -152,23 +138,29 @@ class VoitureController
 		}
 
 		$year = filter_var($data['year'], FILTER_VALIDATE_INT);
-		if ($year === false || $year < 1) {
-			$errors['year'] = 'L’année doit être un entier positif.';
+		if ($year === false || $year < 1980 || $year > 2100) {
+			$errors['year'] = 'L’année doit être comprise entre 1980 et 2100.';
 		} else {
 			$data['year'] = $year;
 		}
-		if ($data['license_plate'] === '' || $this->length($data['license_plate']) > 20) {
-			$errors['license_plate'] = 'La plaque est obligatoire (20 caractères maximum).';
+		$seats = filter_var($data['nb_places'], FILTER_VALIDATE_INT);
+		if ($seats === false || $seats < 1 || $seats > 60) {
+			$errors['nb_places'] = 'La capacité doit être comprise entre 1 et 60 places.';
+		} else {
+			$data['nb_places'] = $seats;
 		}
-		if ($data['status'] === '' || $this->length($data['status']) > 20) {
-			$errors['status'] = 'Le statut est obligatoire (20 caractères maximum).';
+		if ($data['license_plate'] === '') {
+			$errors['license_plate'] = 'L’immatriculation est obligatoire.';
+		}
+		if (!in_array($data['status'], ['disponible', 'en_service', 'en_panne', 'retire'], true)) {
+			$errors['status'] = 'Veuillez choisir un statut valide.';
 		}
 
-		$chauffeurId = $data['chauffeur_id'] === '' ? null : filter_var($data['chauffeur_id'], FILTER_VALIDATE_INT);
-		if ($chauffeurId === false || ($chauffeurId !== null && ($chauffeurId < 1 || $this->chauffeurs->find($chauffeurId) === null))) {
-			$errors['chauffeur_id'] = 'Veuillez choisir un chauffeur existant.';
+		$typeId = filter_var($data['type_vehicule_id'], FILTER_VALIDATE_INT);
+		if ($typeId === false || $typeId < 1 || !$this->voitures->typeExists($typeId)) {
+			$errors['type_vehicule_id'] = 'Veuillez choisir un type de véhicule existant.';
 		} else {
-			$data['chauffeur_id'] = $chauffeurId;
+			$data['type_vehicule_id'] = $typeId;
 		}
 
 		return [$data, $errors];
@@ -177,13 +169,13 @@ class VoitureController
 	private function emptyVoiture(): array
 	{
 		return [
-			'voiture_id' => '',
-			'chauffeur_id' => '',
+			'type_vehicule_id' => '',
 			'make' => '',
 			'model' => '',
 			'year' => '',
+			'nb_places' => '',
 			'license_plate' => '',
-			'status' => 'available',
+			'status' => 'disponible',
 		];
 	}
 
@@ -196,7 +188,7 @@ class VoitureController
 	{
 		$this->app->render('voitures/form', [
 			'voiture' => $voiture,
-			'chauffeurs' => $this->chauffeurs->all(),
+			'types' => $this->voitures->types(),
 			'errors' => $errors,
 			'mode' => $mode,
 			'action' => $mode === 'create' ? '/voitures' : '/voitures/' . $id . '/update',

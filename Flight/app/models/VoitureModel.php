@@ -17,11 +17,12 @@ class VoitureModel
 	public function all(): array
 	{
 		$rows = $this->db->fetchAll(
-			'SELECT v.voiture_id, v.chauffeur_id, v.make, v.model, v.year, v.license_plate, v.status,
-				c.name AS chauffeur_name
-			FROM voiture v
-			LEFT JOIN chauffeur c ON c.chauffeur_id = v.chauffeur_id
-			ORDER BY v.voiture_id'
+			'SELECT v.id AS voiture_id, v.type_vehicule_id, v.marque AS make, v.modele AS model,
+				v.annee AS year, v.nb_places, v.immatriculation AS license_plate, v.statut AS status,
+				t.nom AS type_vehicule_name
+			FROM vehicule v
+			JOIN type_vehicule t ON t.id = v.type_vehicule_id
+			ORDER BY v.immatriculation'
 		);
 
 		return array_map([$this, 'rowToArray'], $rows);
@@ -30,11 +31,12 @@ class VoitureModel
 	public function find(int $id): ?array
 	{
 		$row = $this->db->fetchRow(
-			'SELECT v.voiture_id, v.chauffeur_id, v.make, v.model, v.year, v.license_plate, v.status,
-				c.name AS chauffeur_name
-			FROM voiture v
-			LEFT JOIN chauffeur c ON c.chauffeur_id = v.chauffeur_id
-			WHERE v.voiture_id = ?',
+			'SELECT v.id AS voiture_id, v.type_vehicule_id, v.marque AS make, v.modele AS model,
+				v.annee AS year, v.nb_places, v.immatriculation AS license_plate, v.statut AS status,
+				t.nom AS type_vehicule_name
+			FROM vehicule v
+			JOIN type_vehicule t ON t.id = v.type_vehicule_id
+			WHERE v.id = ?',
 			[$id]
 		);
 		$data = $this->rowToArray($row);
@@ -45,17 +47,17 @@ class VoitureModel
 	public function idExists(int $id): bool
 	{
 		return $this->rowToArray($this->db->fetchRow(
-			'SELECT voiture_id FROM voiture WHERE voiture_id = ?',
+			'SELECT id FROM vehicule WHERE id = ?',
 			[$id]
 		)) !== [];
 	}
 
 	public function licensePlateExists(string $plate, ?int $exceptId = null): bool
 	{
-		$sql = 'SELECT voiture_id FROM voiture WHERE license_plate = ?';
+		$sql = 'SELECT id FROM vehicule WHERE immatriculation = ?';
 		$params = [$plate];
 		if ($exceptId !== null) {
-			$sql .= ' AND voiture_id <> ?';
+			$sql .= ' AND id <> ?';
 			$params[] = $exceptId;
 		}
 
@@ -65,40 +67,54 @@ class VoitureModel
 	public function hasReservations(int $id): bool
 	{
 		return $this->rowToArray($this->db->fetchRow(
-			'SELECT reservation_id FROM reservation_place_voiture WHERE voiture_id = ? LIMIT 1',
+			'SELECT id FROM depart WHERE vehicule_id = ? LIMIT 1',
 			[$id]
 		)) !== [];
 	}
 
-	public function create(array $data): void
+	public function types(): array
+	{
+		$rows = $this->db->fetchAll('SELECT id, nom FROM type_vehicule ORDER BY nom');
+		return array_map([$this, 'rowToArray'], $rows);
+	}
+
+	public function typeExists(int $id): bool
+	{
+		return $this->rowToArray($this->db->fetchRow('SELECT id FROM type_vehicule WHERE id = ?', [$id])) !== [];
+	}
+
+	public function create(array $data): int
 	{
 		$this->db->runQuery(
-			'INSERT INTO voiture (voiture_id, chauffeur_id, make, model, year, license_plate, status)
+			'INSERT INTO vehicule (type_vehicule_id, immatriculation, marque, modele, annee, nb_places, statut)
 			VALUES (?, ?, ?, ?, ?, ?, ?)',
 			[
-				$data['voiture_id'],
-				$data['chauffeur_id'],
+				$data['type_vehicule_id'],
+				$data['license_plate'],
 				$data['make'],
 				$data['model'],
 				$data['year'],
-				$data['license_plate'],
+				$data['nb_places'],
 				$data['status'],
 			]
 		);
+
+		return (int) $this->db->lastInsertId();
 	}
 
 	public function update(int $id, array $data): void
 	{
 		$this->db->runQuery(
-			'UPDATE voiture
-			SET chauffeur_id = ?, make = ?, model = ?, year = ?, license_plate = ?, status = ?
-			WHERE voiture_id = ?',
+			'UPDATE vehicule
+			SET type_vehicule_id = ?, immatriculation = ?, marque = ?, modele = ?, annee = ?, nb_places = ?, statut = ?
+			WHERE id = ?',
 			[
-				$data['chauffeur_id'],
+				$data['type_vehicule_id'],
+				$data['license_plate'],
 				$data['make'],
 				$data['model'],
 				$data['year'],
-				$data['license_plate'],
+				$data['nb_places'],
 				$data['status'],
 				$id,
 			]
@@ -107,7 +123,7 @@ class VoitureModel
 
 	public function delete(int $id): bool
 	{
-		$statement = $this->db->runQuery('DELETE FROM voiture WHERE voiture_id = ?', [$id]);
+		$statement = $this->db->runQuery('DELETE FROM vehicule WHERE id = ?', [$id]);
 		return $statement->rowCount() > 0;
 	}
 

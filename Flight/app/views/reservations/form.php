@@ -5,30 +5,38 @@ require __DIR__ . '/../_header.php';
 <main>
 	<h1><?= $e($title) ?></h1>
 	<?php if ($errors !== []) { ?><ul class="errors"><?php foreach ($errors as $error) { ?><li><?= $e($error) ?></li><?php } ?></ul><?php } ?>
+	<?php if ($passagers === [] || $departs === []) { ?>
+		<p class="errors">Pour enregistrer une réservation, il faut au moins un passager et un départ planifié avec un véhicule.</p>
+	<?php } ?>
 	<form method="post" action="<?= $e($action) ?>">
-		<?php if ($mode === 'create') { ?>
-			<label>Identifiant <input type="number" name="reservation_id" min="1" required value="<?= $e($reservation['reservation_id']) ?>"></label>
-		<?php } else { ?>
-			<p>Identifiant : <?= $e($reservation['reservation_id']) ?></p>
-		<?php } ?>
-		<label>Chauffeur
-			<select name="chauffeur_id">
-				<option value="">Non affecté</option>
-				<?php foreach ($chauffeurs as $chauffeur) { ?>
-					<option value="<?= $e($chauffeur['chauffeur_id']) ?>" <?= (string) ($reservation['chauffeur_id'] ?? '') === (string) $chauffeur['chauffeur_id'] ? 'selected' : '' ?>><?= $e($chauffeur['name']) ?></option>
+		<input type="hidden" name="_csrf" value="<?= $e($csrfToken) ?>">
+		<label>Passager
+			<select name="passager_id" required>
+				<option value="">Choisir un passager</option>
+				<?php foreach ($passagers as $passager) { ?>
+					<option value="<?= $e($passager['id']) ?>" <?= (string) ($reservation['passager_id'] ?? '') === (string) $passager['id'] ? 'selected' : '' ?>><?= $e($passager['nom'] . ' — ' . $passager['telephone']) ?></option>
 				<?php } ?>
 			</select>
 		</label>
-		<label>Voiture
-			<select name="voiture_id">
-				<option value="">Non affectée</option>
-				<?php foreach ($voitures as $voiture) { ?>
-					<option value="<?= $e($voiture['voiture_id']) ?>" <?= (string) ($reservation['voiture_id'] ?? '') === (string) $voiture['voiture_id'] ? 'selected' : '' ?>><?= $e($voiture['make'] . ' ' . $voiture['model'] . ' - ' . $voiture['license_plate']) ?></option>
+		<label>Départ
+			<select name="depart_id" required>
+				<option value="">Choisir un départ</option>
+				<?php foreach ($departs as $depart) { ?>
+					<option value="<?= $e($depart['id']) ?>" <?= (string) ($reservation['depart_id'] ?? '') === (string) $depart['id'] ? 'selected' : '' ?>>
+						<?= $e($depart['ville_depart'] . ' → ' . $depart['ville_arrivee'] . ' — ' . $depart['date_depart'] . ' — ' . $depart['immatriculation'] . ' — ' . $depart['prix_place'] . ' Ar') ?>
+					</option>
 				<?php } ?>
 			</select>
 		</label>
-		<label>Date de réservation <input type="date" name="reservation_date" required value="<?= $e($reservation['reservation_date']) ?>"></label>
-		<label>Numéro de place <input type="number" name="numero_place" min="1" required value="<?= $e($reservation['numero_place']) ?>"></label>
+		<label>Numéro de place <input type="number" name="numero_place" min="1" required value="<?= $e($reservation['numero_place'] ?? '') ?>"></label>
+		<label>Poids des bagages (kg) <input type="number" name="poids_bagage_kg" min="0" required value="<?= $e($reservation['poids_bagage_kg'] ?? 0) ?>"></label>
+		<label>Statut
+			<select name="statut" required>
+				<?php foreach (['en_attente' => 'En attente', 'payee' => 'Payée', 'annulee' => 'Annulée'] as $value => $label) { ?>
+					<option value="<?= $e($value) ?>" <?= ($reservation['status'] ?? $reservation['statut'] ?? 'en_attente') === $value ? 'selected' : '' ?>><?= $e($label) ?></option>
+				<?php } ?>
+			</select>
+		</label>
 		<div class="actions"><button type="submit"><?= $mode === 'create' ? 'Ajouter' : 'Enregistrer' ?></button><a href="/reservations">Annuler</a></div>
 	</form>
 </main>

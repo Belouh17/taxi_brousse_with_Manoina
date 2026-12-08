@@ -10,16 +10,16 @@ require __DIR__ . '/../_header.php';
 		<p>Aucune voiture n’est enregistrée pour le moment.</p>
 	<?php } else { ?>
 		<table>
-			<thead><tr><th>Marque</th><th>Modèle</th><th>Année</th><th>Plaque</th><th>Chauffeur</th><th>Statut</th><th>Actions</th></tr></thead>
+			<thead><tr><th>Immatriculation</th><th>Type</th><th>Véhicule</th><th>Année</th><th>Places</th><th>Statut</th><th>Actions</th></tr></thead>
 			<tbody>
 				<?php foreach ($voitures as $voiture) { ?>
 					<tr>
-						<td><?= $e($voiture['make']) ?></td>
-						<td><?= $e($voiture['model']) ?></td>
-						<td><?= $e($voiture['year']) ?></td>
 						<td><?= $e($voiture['license_plate']) ?></td>
-						<td><?= $e($voiture['chauffeur_name'] ?? 'Non affecté') ?></td>
-						<td><?= $e($voiture['status']) ?></td>
+						<td><?= $e($voiture['type_vehicule_name']) ?></td>
+						<td><?= $e($voiture['make'] . ' ' . $voiture['model']) ?></td>
+						<td><?= $e($voiture['year']) ?></td>
+						<td><?= $e($voiture['nb_places']) ?></td>
+						<td><?= $e(['disponible' => 'Disponible', 'en_service' => 'En service', 'en_panne' => 'En panne', 'retire' => 'Retiré'][$voiture['status']] ?? $voiture['status']) ?></td>
 						<td class="actions">
 							<a href="/voitures/<?= $e($voiture['voiture_id']) ?>">Détail</a>
 							<a href="/voitures/<?= $e($voiture['voiture_id']) ?>/edit">Modifier</a>
