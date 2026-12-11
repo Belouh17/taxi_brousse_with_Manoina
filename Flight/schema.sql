@@ -27,6 +27,7 @@ DROP TABLE IF EXISTS vehicule;
 DROP TABLE IF EXISTS type_vehicule;
 DROP TABLE IF EXISTS chauffeur;
 DROP TABLE IF EXISTS passager;
+DROP TABLE IF EXISTS user_preference;
 DROP TABLE IF EXISTS utilisateur;
 
 -- ---------------------------------------------------------------------
@@ -46,6 +47,13 @@ CREATE TABLE utilisateur (
     email_verified_at  TEXT,
     email_pending      TEXT,
     date_creation      TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE user_preference (
+    utilisateur_id INTEGER PRIMARY KEY,
+    language TEXT NOT NULL DEFAULT 'fr' CHECK (language IN ('fr', 'en')),
+    notifications_enabled INTEGER NOT NULL DEFAULT 1 CHECK (notifications_enabled IN (0, 1)),
+    FOREIGN KEY (utilisateur_id) REFERENCES utilisateur(id) ON DELETE CASCADE
 );
 
 CREATE TABLE reinitialisation_mot_de_passe (
@@ -186,6 +194,7 @@ CREATE TABLE reservation (
     id                INTEGER PRIMARY KEY AUTOINCREMENT,
     passager_id       INTEGER NOT NULL,
     utilisateur_id    INTEGER NOT NULL,        -- employé qui a saisi
+    submission_key    TEXT,
     statut            TEXT NOT NULL DEFAULT 'en_attente'
                       CHECK (statut IN ('en_attente', 'payee', 'annulee')),
     date_reservation  TEXT NOT NULL DEFAULT (datetime('now')),
@@ -341,6 +350,7 @@ CREATE INDEX idx_depart_date            ON depart (date_depart);
 CREATE INDEX idx_depart_ligne           ON depart (ligne_id);
 CREATE INDEX idx_reservation_passager   ON reservation (passager_id);
 CREATE INDEX idx_reservation_statut     ON reservation (statut);
+CREATE UNIQUE INDEX ux_reservation_submission_key ON reservation (submission_key);
 CREATE INDEX idx_place_reservation      ON reservation_place (reservation_id);
 CREATE INDEX idx_frais_reservation      ON frais (reservation_id);
 CREATE INDEX idx_paiement_reservation   ON paiement (reservation_id);

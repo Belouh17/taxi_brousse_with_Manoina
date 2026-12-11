@@ -103,6 +103,25 @@ if (strpos($dsn, 'sqlite:') === 0) {
 		}
 		$app->db()->exec($schema);
 	}
+	$app->db()->exec(
+		'CREATE TABLE IF NOT EXISTS user_preference (
+			utilisateur_id INTEGER PRIMARY KEY,
+			language TEXT NOT NULL DEFAULT \'fr\' CHECK (language IN (\'fr\', \'en\')),
+			notifications_enabled INTEGER NOT NULL DEFAULT 1 CHECK (notifications_enabled IN (0, 1)),
+			FOREIGN KEY (utilisateur_id) REFERENCES utilisateur(id) ON DELETE CASCADE
+		)'
+	);
+	$hasSubmissionKey = (int) $app->db()->fetchField(
+		'SELECT COUNT(*) FROM pragma_table_info(\'reservation\') WHERE name = ?',
+		['submission_key']
+	) > 0;
+	if (!$hasSubmissionKey) {
+		$app->db()->exec('ALTER TABLE reservation ADD COLUMN submission_key TEXT');
+	}
+	$app->db()->exec(
+		'CREATE UNIQUE INDEX IF NOT EXISTS ux_reservation_submission_key
+		ON reservation (submission_key)'
+	);
 }
 
 /**********************************************
