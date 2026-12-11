@@ -4,6 +4,7 @@ namespace app\controllers;
 
 use app\models\UtilisateurModel;
 use app\models\SecurityModel;
+use app\models\UserPreferenceModel;
 use app\utils\AuthSession;
 use flight\Engine;
 
@@ -12,12 +13,14 @@ class AuthController
 	private Engine $app;
 	private UtilisateurModel $utilisateurs;
 	private SecurityModel $security;
+	private UserPreferenceModel $preferences;
 
 	public function __construct(Engine $app)
 	{
 		$this->app = $app;
 		$this->utilisateurs = new UtilisateurModel($app->db());
 		$this->security = new SecurityModel($app->db());
+		$this->preferences = new UserPreferenceModel($app->db());
 	}
 
 	public function registerForm(): void
@@ -168,6 +171,8 @@ class AuthController
 			'current_password' => $this->rawStringValue($input, 'current_password'),
 			'new_password' => $this->rawStringValue($input, 'new_password'),
 			'password_confirmation' => $this->rawStringValue($input, 'password_confirmation'),
+			'language' => $this->stringValue($input, 'language'),
+			'notifications_enabled' => $this->stringValue($input, 'notifications_enabled'),
 		];
 
 		$errors = [];
@@ -176,6 +181,12 @@ class AuthController
 		}
 		if ($this->length($data['prenom']) < 2 || $this->length($data['prenom']) > 100) {
 			$errors['prenom'] = 'Le prénom doit contenir entre 2 et 100 caractères.';
+		}
+		if (!in_array($data['language'], ['fr', 'en'], true)) {
+			$errors['language'] = 'Choisissez une langue disponible.';
+		}
+		if (!in_array($data['notifications_enabled'], ['0', '1'], true)) {
+			$errors['notifications_enabled'] = 'Choisissez une valeur valide pour les alertes.';
 		}
 		if ($this->length($data['email']) > 254 || filter_var($data['email'], FILTER_VALIDATE_EMAIL) === false) {
 			$errors['email'] = 'Veuillez saisir une adresse e-mail valide.';
@@ -218,6 +229,11 @@ class AuthController
 				: null,
 			'mot_de_passe_hash' => $passwordHash,
 		]);
+		$this->preferences->save(
+			(int) $user['id'],
+			(string) $data['language'],
+			(int) $data['notifications_enabled']
+		);
 		if (strtolower((string) $data['email']) !== strtolower((string) $account['email'])) {
 			$token = bin2hex(random_bytes(32));
 			$expireAt = (new \DateTimeImmutable('+24 hours'))->format('Y-m-d H:i:s');

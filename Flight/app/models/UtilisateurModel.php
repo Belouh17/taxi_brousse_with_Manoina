@@ -17,8 +17,13 @@ class UtilisateurModel
 	public function findByEmail(string $email): ?array
 	{
 		$row = $this->db->fetchRow(
-			'SELECT id, nom, prenom, email, mot_de_passe_hash, role, actif, email_verified_at, email_pending
-			FROM utilisateur WHERE lower(email) = lower(?)',
+			'SELECT u.id, u.nom, u.prenom, u.email, u.mot_de_passe_hash, u.role, u.actif,
+				u.email_verified_at, u.email_pending,
+				COALESCE(p.language, \'fr\') AS language,
+				COALESCE(p.notifications_enabled, 1) AS notifications_enabled
+			FROM utilisateur u
+			LEFT JOIN user_preference p ON p.utilisateur_id = u.id
+			WHERE lower(u.email) = lower(?)',
 			[$email]
 		);
 		$data = $this->rowToArray($row);
@@ -29,8 +34,13 @@ class UtilisateurModel
 	public function findActiveById(int $id): ?array
 	{
 		$row = $this->db->fetchRow(
-			'SELECT id, nom, prenom, email, role, actif, email_verified_at, email_pending
-			FROM utilisateur WHERE id = ? AND actif = 1',
+			'SELECT u.id, u.nom, u.prenom, u.email, u.role, u.actif,
+				u.email_verified_at, u.email_pending,
+				COALESCE(p.language, \'fr\') AS language,
+				COALESCE(p.notifications_enabled, 1) AS notifications_enabled
+			FROM utilisateur u
+			LEFT JOIN user_preference p ON p.utilisateur_id = u.id
+			WHERE u.id = ? AND u.actif = 1',
 			[$id]
 		);
 		$data = $this->rowToArray($row);

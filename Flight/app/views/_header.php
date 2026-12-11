@@ -8,7 +8,7 @@ $user = \app\utils\AuthSession::user();
 $csrfToken = \app\utils\AuthSession::csrfToken();
 ?>
 <!doctype html>
-<html lang="fr">
+<html lang="<?= $user !== null && ($user['language'] ?? 'fr') === 'en' ? 'en' : 'fr' ?>">
 <head>
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
@@ -21,31 +21,33 @@ $csrfToken = \app\utils\AuthSession::csrfToken();
 <?php
 $currentPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
 $currentPath = is_string($currentPath) ? $currentPath : '/';
+$english = $user['language'] === 'en';
 ?>
 <aside class="dashboard-sidebar global-dashboard-sidebar" aria-label="Navigation principale">
 	<a class="sidebar-brand" href="/accueil">
 		<span class="brand-mark" aria-hidden="true">TB</span>
 		<span>Taxi-Brousse</span>
 	</a>
-	<p class="sidebar-caption">MENU PRINCIPAL</p>
+	<p class="sidebar-caption"><?= $english ? 'MAIN MENU' : 'MENU PRINCIPAL' ?></p>
 	<nav class="sidebar-nav">
-		<a class="sidebar-link<?= $currentPath === '/accueil' || $currentPath === '/' ? ' is-active' : '' ?>" href="/accueil"><span aria-hidden="true">▦</span> Tableau de bord</a>
-		<a class="sidebar-link<?= strpos($currentPath, '/calendrier') === 0 ? ' is-active' : '' ?>" href="/calendrier"><span aria-hidden="true">◷</span> Calendrier</a>
-		<a class="sidebar-link<?= strpos($currentPath, '/reservations') === 0 ? ' is-active' : '' ?>" href="/reservations"><span aria-hidden="true">▤</span> Réservations</a>
-		<a class="sidebar-link<?= strpos($currentPath, '/passagers') === 0 ? ' is-active' : '' ?>" href="/passagers"><span aria-hidden="true">♙</span> Passagers</a>
+		<a class="sidebar-link<?= $currentPath === '/accueil' || $currentPath === '/' ? ' is-active' : '' ?>" href="/accueil"><span aria-hidden="true">▦</span> <?= $english ? 'Dashboard' : 'Tableau de bord' ?></a>
+		<a class="sidebar-link<?= strpos($currentPath, '/calendrier') === 0 ? ' is-active' : '' ?>" href="/calendrier"><span aria-hidden="true">◷</span> <?= $english ? 'Calendar' : 'Calendrier' ?></a>
+		<a class="sidebar-link<?= strpos($currentPath, '/reservations') === 0 ? ' is-active' : '' ?>" href="/reservations"><span aria-hidden="true">▤</span> <?= $english ? 'Bookings' : 'Réservations' ?></a>
+		<a class="sidebar-link<?= strpos($currentPath, '/passagers') === 0 ? ' is-active' : '' ?>" href="/passagers"><span aria-hidden="true">♙</span> <?= $english ? 'Passengers' : 'Passagers' ?></a>
+		<a class="sidebar-link<?= strpos($currentPath, '/corbeille') === 0 ? ' is-active' : '' ?>" href="/corbeille"><span aria-hidden="true">▱</span> <?= $english ? 'Trash' : 'Corbeille' ?></a>
 		<?php if (in_array($user['role'], ['gestionnaire', 'administrateur'], true)) { ?>
-			<a class="sidebar-link<?= strpos($currentPath, '/chauffeurs') === 0 ? ' is-active' : '' ?>" href="/chauffeurs"><span aria-hidden="true">♧</span> Chauffeurs</a>
-			<a class="sidebar-link<?= strpos($currentPath, '/voitures') === 0 ? ' is-active' : '' ?>" href="/voitures"><span aria-hidden="true">▰</span> Véhicules</a>
+			<a class="sidebar-link<?= strpos($currentPath, '/chauffeurs') === 0 ? ' is-active' : '' ?>" href="/chauffeurs"><span aria-hidden="true">♧</span> <?= $english ? 'Drivers' : 'Chauffeurs' ?></a>
+			<a class="sidebar-link<?= strpos($currentPath, '/voitures') === 0 ? ' is-active' : '' ?>" href="/voitures"><span aria-hidden="true">▰</span> <?= $english ? 'Vehicles' : 'Véhicules' ?></a>
 			<a class="sidebar-link<?= strpos($currentPath, '/types-vehicules') === 0 ? ' is-active' : '' ?>" href="/types-vehicules"><span aria-hidden="true">◇</span> Catégories</a>
-			<a class="sidebar-link<?= strpos($currentPath, '/frais') === 0 ? ' is-active' : '' ?>" href="/frais"><span aria-hidden="true">◈</span> Frais</a>
+			<a class="sidebar-link<?= strpos($currentPath, '/frais') === 0 ? ' is-active' : '' ?>" href="/frais"><span aria-hidden="true">◈</span> <?= $english ? 'Fees' : 'Frais' ?></a>
 		<?php } ?>
 		<?php if ($user['role'] === 'administrateur') { ?>
 			<a class="sidebar-link<?= strpos($currentPath, '/admin') === 0 ? ' is-active' : '' ?>" href="/admin/journal"><span aria-hidden="true">◆</span> Administration</a>
 		<?php } ?>
 	</nav>
 	<div class="sidebar-account">
-		<p class="sidebar-caption">COMPTE</p>
-		<a class="sidebar-link<?= strpos($currentPath, '/profil') === 0 ? ' is-active' : '' ?>" href="/profil"><span aria-hidden="true">⚙</span> Mon profil</a>
+		<p class="sidebar-caption"><?= $english ? 'ACCOUNT' : 'COMPTE' ?></p>
+		<a class="sidebar-link<?= strpos($currentPath, '/profil') === 0 ? ' is-active' : '' ?>" href="/profil"><span aria-hidden="true">⚙</span> <?= $english ? 'My profile' : 'Mon profil' ?></a>
 		<div class="sidebar-user">
 			<span class="sidebar-avatar" aria-hidden="true">TB</span>
 			<span>
@@ -55,35 +57,35 @@ $currentPath = is_string($currentPath) ? $currentPath : '/';
 		</div>
 		<form method="post" action="/deconnexion">
 			<input type="hidden" name="_csrf" value="<?= $e($csrfToken) ?>">
-			<button class="sidebar-logout" type="submit">Déconnexion</button>
+			<button class="sidebar-logout" type="submit"><?= $english ? 'Sign out' : 'Déconnexion' ?></button>
 		</form>
 	</div>
 </aside>
 <?php } ?>
-<nav aria-label="Navigation principale">
+<nav aria-label="<?= $user !== null && $user['language'] === 'en' ? 'Main navigation' : 'Navigation principale' ?>">
 	<a class="brand" href="/accueil" aria-label="Taxi-Brousse, accueil">
 		<span class="brand-mark" aria-hidden="true">TB</span>
 		<span>Taxi-Brousse</span>
 	</a>
 	<div class="nav-links">
-		<a href="/calendrier">Calendrier</a>
+		<a href="/calendrier"><?= $user !== null && $user['language'] === 'en' ? 'Calendar' : 'Calendrier' ?></a>
 		<?php if ($user !== null) { ?>
-			<a href="/passagers">Passagers</a>
-			<a href="/reservations">Réservations</a>
+			<a href="/passagers"><?= $user['language'] === 'en' ? 'Passengers' : 'Passagers' ?></a>
+			<a href="/reservations"><?= $user['language'] === 'en' ? 'Bookings' : 'Réservations' ?></a>
 			<?php if ($user['role'] === 'gestionnaire' || $user['role'] === 'administrateur') { ?>
-				<a href="/chauffeurs">Chauffeurs</a>
-				<a href="/voitures">Véhicules</a>
-				<a href="/types-vehicules">Catégories</a>
-				<a href="/frais">Frais</a>
+				<a href="/chauffeurs"><?= $user['language'] === 'en' ? 'Drivers' : 'Chauffeurs' ?></a>
+				<a href="/voitures"><?= $user['language'] === 'en' ? 'Vehicles' : 'Véhicules' ?></a>
+				<a href="/types-vehicules"><?= $user['language'] === 'en' ? 'Vehicle types' : 'Catégories' ?></a>
+				<a href="/frais"><?= $user['language'] === 'en' ? 'Fees' : 'Frais' ?></a>
 			<?php } ?>
 			<?php if ($user['role'] === 'administrateur') { ?>
-				<a href="/admin/journal">Journal</a>
-				<a href="/admin/utilisateurs">Utilisateurs</a>
+				<a href="/admin/journal"><?= $user['language'] === 'en' ? 'Audit log' : 'Journal' ?></a>
+				<a href="/admin/utilisateurs"><?= $user['language'] === 'en' ? 'Users' : 'Utilisateurs' ?></a>
 			<?php } ?>
-			<a href="/profil">Mon profil</a>
+			<a href="/profil"><?= $user['language'] === 'en' ? 'My profile' : 'Mon profil' ?></a>
 			<form class="nav-form" method="post" action="/deconnexion">
 				<input type="hidden" name="_csrf" value="<?= $e($csrfToken) ?>">
-				<button type="submit">Déconnexion</button>
+				<button type="submit"><?= $user['language'] === 'en' ? 'Sign out' : 'Déconnexion' ?></button>
 			</form>
 		<?php } else { ?>
 			<a href="/connexion">Connexion</a>
@@ -107,6 +109,22 @@ $sectionLabels = [
 	'connexion' => 'Connexion',
 	'admin' => 'Administration',
 	'journal' => 'Journal',
+	'corbeille' => 'Corbeille',
+];
+$englishSections = [
+	'passagers' => 'Passengers',
+	'chauffeurs' => 'Drivers',
+	'voitures' => 'Vehicles',
+	'reservations' => 'Bookings',
+	'frais' => 'Fees',
+	'types-vehicules' => 'Vehicle types',
+	'profil' => 'My profile',
+	'calendrier' => 'Calendar',
+	'inscription' => 'Sign up',
+	'connexion' => 'Sign in',
+	'admin' => 'Administration',
+	'journal' => 'Audit log',
+	'corbeille' => 'Trash',
 ];
 $actionLabels = [
 	'create' => 'Nouveau',
@@ -117,13 +135,14 @@ $actionLabels = [
 if (count($segments) > 1 && isset($sectionLabels[$segments[0]])) {
 	$breadcrumbPath = '';
 ?>
-	<nav class="breadcrumbs" aria-label="Fil d’Ariane">
-		<a href="/accueil">Accueil</a>
+	<nav class="breadcrumbs" aria-label="<?= $user !== null && $user['language'] === 'en' ? 'Breadcrumb' : 'Fil d’Ariane' ?>">
+		<a href="/accueil"><?= $user !== null && $user['language'] === 'en' ? 'Home' : 'Accueil' ?></a>
 		<?php foreach ($segments as $index => $segment) {
 			$breadcrumbPath .= '/' . rawurlencode($segment);
 			$isCurrent = $index === count($segments) - 1;
-			$label = isset($sectionLabels[$segment])
-				? $sectionLabels[$segment]
+			$labels = $user !== null && $user['language'] === 'en' ? $englishSections : $sectionLabels;
+			$label = isset($labels[$segment])
+				? $labels[$segment]
 				: (isset($actionLabels[$segment]) ? $actionLabels[$segment] : (ctype_digit($segment) ? '#' . $segment : $segment));
 		?>
 			<span aria-hidden="true">/</span>
