@@ -25,6 +25,24 @@ require __DIR__ . '/../_header.php';
 		<?php } ?>
 		</tbody>
 	</table>
+	<h2>Historique des changements de statut</h2>
+	<?php if (($reservation['status_history'] ?? []) === []) { ?>
+		<p>Aucun changement de statut enregistré.</p>
+	<?php } else { ?>
+		<table>
+			<thead><tr><th>Date</th><th>Ancien statut</th><th>Nouveau statut</th><th>Utilisateur</th></tr></thead>
+			<tbody>
+			<?php foreach ($reservation['status_history'] as $change) { ?>
+				<tr>
+					<td><?= $e($change['date_changement']) ?></td>
+					<td><?= $e($change['ancien_statut']) ?></td>
+					<td><?= $e($change['nouveau_statut']) ?></td>
+					<td><?= $e(trim(($change['prenom'] ?? '') . ' ' . ($change['nom'] ?? ''))) ?></td>
+				</tr>
+			<?php } ?>
+			</tbody>
+		</table>
+	<?php } ?>
 	<p class="actions">
 		<?php if (in_array($user['role'], ['gestionnaire', 'administrateur'], true)) { ?>
 			<a href="/reservations/<?= $e($reservation['reservation_id']) ?>/edit">Modifier</a>

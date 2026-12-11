@@ -8,14 +8,14 @@
 PRAGMA foreign_keys = ON;
 BEGIN IMMEDIATE;
 
-INSERT OR IGNORE INTO utilisateur (nom, prenom, email, mot_de_passe_hash, role)
+INSERT OR IGNORE INTO utilisateur (nom, prenom, email, mot_de_passe_hash, role, email_verified_at)
 VALUES
     ('Demo', 'Admin', 'demo.admin@taxi.test',
-     '$2y$10$gnEX9w7FQjTkQ/t5YSF3c.7Jmt89cEDPyHRas6Jgciq65m8KKXblm', 'administrateur'),
+     '$2y$10$gnEX9w7FQjTkQ/t5YSF3c.7Jmt89cEDPyHRas6Jgciq65m8KKXblm', 'administrateur', datetime('now')),
     ('Demo', 'Gestionnaire', 'demo.gestionnaire@taxi.test',
-     '$2y$10$cNN1Q5dksMp1T3CS/tMtUO79tn7A9jF.9Q4CSIJs3UrF/G4ygC2C.', 'gestionnaire'),
+     '$2y$10$cNN1Q5dksMp1T3CS/tMtUO79tn7A9jF.9Q4CSIJs3UrF/G4ygC2C.', 'gestionnaire', datetime('now')),
     ('Demo', 'Utilisateur', 'demo.utilisateur@taxi.test',
-     '$2y$10$8FFY4rlYTWFlswcPM9H55.Sgb0qyFZu6UodcE2mWWteJ12w1UzkSe', 'utilisateur');
+     '$2y$10$8FFY4rlYTWFlswcPM9H55.Sgb0qyFZu6UodcE2mWWteJ12w1UzkSe', 'utilisateur', datetime('now'));
 
 INSERT OR IGNORE INTO passager (nom, telephone, cin)
 VALUES

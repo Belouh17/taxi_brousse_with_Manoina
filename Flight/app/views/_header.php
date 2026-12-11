@@ -33,6 +33,10 @@ $csrfToken = \app\utils\AuthSession::csrfToken();
 				<a href="/types-vehicules">Catégories</a>
 				<a href="/frais">Frais</a>
 			<?php } ?>
+			<?php if ($user['role'] === 'administrateur') { ?>
+				<a href="/admin/journal">Journal</a>
+				<a href="/admin/utilisateurs">Utilisateurs</a>
+			<?php } ?>
 			<a href="/profil">Mon profil</a>
 			<form class="nav-form" method="post" action="/deconnexion">
 				<input type="hidden" name="_csrf" value="<?= $e($csrfToken) ?>">
@@ -58,6 +62,8 @@ $sectionLabels = [
 	'calendrier' => 'Calendrier',
 	'inscription' => 'Inscription',
 	'connexion' => 'Connexion',
+	'admin' => 'Administration',
+	'journal' => 'Journal',
 ];
 $actionLabels = [
 	'create' => 'Nouveau',

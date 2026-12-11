@@ -127,6 +127,14 @@ class ChauffeurController
 			$this->notFound();
 			return;
 		}
+		$user = \app\utils\AuthSession::user();
+		(new \app\models\SecurityModel($this->app->db()))->audit(
+			$user === null ? null : (int) $user['id'],
+			'chauffeur_deleted',
+			'chauffeur',
+			(int) $id,
+			null
+		);
 
 		$this->app->redirect('/chauffeurs?message=deleted');
 	}

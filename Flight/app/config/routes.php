@@ -7,6 +7,9 @@ use app\controllers\FraisPlacementController;
 use app\controllers\HomeController;
 use app\controllers\PassagerController;
 use app\controllers\ReservationController;
+use app\controllers\SecurityAuthController;
+use app\controllers\AdminJournalController;
+use app\controllers\AdminUtilisateurController;
 use app\controllers\TypeVehiculeController;
 use app\controllers\VoitureController;
 use app\middlewares\SecurityHeadersMiddleware;
@@ -37,6 +40,15 @@ $router->group('', function (Router $router) use ($route, $roles, $managers, $ad
 	$router->post('/deconnexion', $route(AuthController::class, 'logout', $roles));
 	$router->get('/profil', $route(AuthController::class, 'profileForm', $roles));
 	$router->post('/profil', $route(AuthController::class, 'updateProfile', $roles));
+	$router->get('/mot-de-passe-oublie', $route(SecurityAuthController::class, 'forgotForm'));
+	$router->post('/mot-de-passe-oublie', $route(SecurityAuthController::class, 'forgot'));
+	$router->get('/reinitialiser-mot-de-passe/@token', $route(SecurityAuthController::class, 'resetForm'));
+	$router->post('/reinitialiser-mot-de-passe/@token', $route(SecurityAuthController::class, 'reset'));
+	$router->get('/verifier-email/@token', $route(SecurityAuthController::class, 'verify'));
+	$router->post('/profil/renvoyer-verification', $route(SecurityAuthController::class, 'resendVerification', $roles));
+	$router->get('/admin/journal', $route(AdminJournalController::class, 'index', $administrators));
+	$router->get('/admin/utilisateurs', $route(AdminUtilisateurController::class, 'index', $administrators));
+	$router->post('/admin/utilisateurs/@id:[0-9]+/role', $route(AdminUtilisateurController::class, 'updateRole', $administrators));
 
 	$router->get('/passagers', $route(PassagerController::class, 'index', $roles));
 	$router->get('/passagers/create', $route(PassagerController::class, 'create', $roles));

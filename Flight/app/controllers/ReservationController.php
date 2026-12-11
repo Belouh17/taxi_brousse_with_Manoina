@@ -3,6 +3,8 @@
 namespace app\controllers;
 
 use app\models\ReservationModel;
+use app\models\StatusHistoryModel;
+use app\models\SecurityModel;
 use app\utils\AuthSession;
 use flight\Engine;
 
@@ -10,11 +12,13 @@ class ReservationController
 {
 	private Engine $app;
 	private ReservationModel $reservations;
+	private StatusHistoryModel $statusHistory;
 
 	public function __construct(Engine $app)
 	{
 		$this->app = $app;
 		$this->reservations = new ReservationModel($app->db());
+		$this->statusHistory = new StatusHistoryModel($app->db());
 	}
 
 	public function index(): void
@@ -103,6 +107,11 @@ class ReservationController
 
 	public function store(): void
 	{
+		$user = AuthSession::user();
+		if ($user !== null && empty($user['email_verified_at'])) {
+			$this->app->redirect('/profil?message=email_required');
+			return;
+		}
 		[$data, $errors] = $this->validate($this->requestData());
 		if ($errors !== []) {
 			$this->app->response()->status(422);
@@ -153,7 +162,7 @@ class ReservationController
 			return;
 		}
 
-		$this->reservations->update($reservationId, $data);
+		$this->reservations->update($reservationId, $data, (int) AuthSession::user()['id']);
 		$this->app->redirect('/reservations?message=updated');
 	}
 
@@ -182,10 +191,17 @@ class ReservationController
 			$this->confirmDelete($id);
 			return;
 		}
-		if (!$this->reservations->cancel((int) $id)) {
+		if (!$this->reservations->cancel((int) $id, (int) AuthSession::user()['id'])) {
 			$this->app->redirect('/reservations?message=already_cancelled');
 			return;
 		}
+		(new SecurityModel($this->app->db()))->audit(
+			(int) AuthSession::user()['id'],
+			'reservation_cancelled',
+			'reservation',
+			(int) $id,
+			null
+		);
 
 		$this->app->redirect('/reservations?message=cancelled');
 	}
@@ -208,6 +224,11 @@ class ReservationController
 
 		if (!in_array($data['statut'], ['en_attente', 'payee', 'annulee'], true)) {
 			$errors['statut'] = 'Veuillez choisir un statut valide.';
+		}
+		if ($current !== null && $data['statut'] !== (string) $current['status']) {
+			if (!$this->statusHistory->allowedTransition((string) $current['status'], (string) $data['statut'])) {
+				$errors['statut'] = 'Cette transition de statut n’est pas autorisée.';
+			}
 		}
 
 		$departureIds = isset($input['depart_id']) && is_array($input['depart_id']) ? $input['depart_id'] : [];

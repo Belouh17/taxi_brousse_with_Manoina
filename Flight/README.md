@@ -99,6 +99,15 @@ Use these pages to list, add, view, edit, and delete records:
 
 Foreign-key enforcement is enabled on the SQLite connection. Reservation and fee forms require their related passager, user, departure, and fee-type records to exist first. The SQLite file path can be changed in `app/config/config.php`.
 
+### Sécurité du compte et traçabilité
+
+- Mot de passe oublié : `/mot-de-passe-oublie`
+- Vérification de l'e-mail : lien envoyé à l'inscription, renvoi depuis `/profil`
+- Journal administrateur : `/admin/journal`
+- Les liens de réinitialisation et de vérification sont simulés dans `log/security-links.log` en environnement local.
+- Les jetons sont stockés hachés avec SHA-256 ; ils expirent après 30 minutes pour le mot de passe et 24 heures pour l'e-mail.
+- Les demandes de réinitialisation sont limitées à 3 par adresse pendant 15 minutes.
+
 ### Docker Setup
 
 You can [install Docker](https://docs.docker.com/engine/install/) and use `docker-compose` to run the app with `docker`, so you can run these commands:

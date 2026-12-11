@@ -8,10 +8,12 @@ use flight\util\Collection;
 class ReservationModel
 {
 	private PdoWrapper $db;
+	private StatusHistoryModel $history;
 
 	public function __construct(PdoWrapper $db)
 	{
 		$this->db = $db;
+		$this->history = new StatusHistoryModel($db);
 	}
 
 	public function all(
@@ -81,6 +83,7 @@ class ReservationModel
 			[$id]
 		);
 		$data['lines'] = array_map([$this, 'rowToArray'], $lineRows);
+		$data['status_history'] = $this->history->forReservation($id);
 
 		return $data;
 	}
@@ -223,8 +226,9 @@ class ReservationModel
 		return $reservationId;
 	}
 
-	public function update(int $id, array $data): void
+	public function update(int $id, array $data, ?int $userId = null): void
 	{
+		$current = $this->find($id);
 		$this->db->beginTransaction();
 		try {
 			$this->db->runQuery(
@@ -249,6 +253,9 @@ class ReservationModel
 					]
 				);
 			}
+			if ($current !== null) {
+				$this->history->record($id, (string) $current['status'], (string) $data['statut'], $userId);
+			}
 			$this->db->commit();
 		} finally {
 			if ($this->db->inTransaction()) {
@@ -257,10 +264,11 @@ class ReservationModel
 		}
 	}
 
-	public function cancel(int $id): bool
+	public function cancel(int $id, ?int $userId = null): bool
 	{
 		$this->db->beginTransaction();
 		try {
+			$current = $this->find($id);
 			$statement = $this->db->runQuery(
 				'UPDATE reservation SET statut = \'annulee\'
 				WHERE id = ? AND statut <> \'annulee\'',
@@ -275,6 +283,9 @@ class ReservationModel
 				WHERE reservation_id = ? AND statut = \'reservee\'',
 				[$id]
 			);
+			if ($current !== null) {
+				$this->history->record($id, (string) $current['status'], 'annulee', $userId);
+			}
 			$this->db->commit();
 			return true;
 		} finally {

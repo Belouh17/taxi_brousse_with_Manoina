@@ -49,6 +49,8 @@ class AuthSession
 			'nom' => (string) $user['nom'],
 			'prenom' => (string) $user['prenom'],
 			'email' => (string) $user['email'],
+			'email_verified_at' => $user['email_verified_at'] ?? null,
+			'email_pending' => $user['email_pending'] ?? null,
 			'role' => (string) $user['role'],
 		];
 	}

@@ -3,6 +3,7 @@
 namespace app\controllers;
 
 use app\models\UtilisateurModel;
+use app\models\SecurityModel;
 use app\utils\AuthSession;
 use flight\Engine;
 
@@ -10,11 +11,13 @@ class AuthController
 {
 	private Engine $app;
 	private UtilisateurModel $utilisateurs;
+	private SecurityModel $security;
 
 	public function __construct(Engine $app)
 	{
 		$this->app = $app;
 		$this->utilisateurs = new UtilisateurModel($app->db());
+		$this->security = new SecurityModel($app->db());
 	}
 
 	public function registerForm(): void
@@ -81,7 +84,17 @@ class AuthController
 		if ($user === null) {
 			throw new \RuntimeException('Le compte créé ne peut pas être chargé.');
 		}
+		$token = bin2hex(random_bytes(32));
+		$expireAt = (new \DateTimeImmutable('+24 hours'))->format('Y-m-d H:i:s');
+		$this->utilisateurs->createEmailVerification($userId, $data['email'], hash('sha256', $token), $expireAt);
+		$logDirectory = __DIR__ . '/../../log';
+		if (!is_dir($logDirectory)) {
+			@mkdir($logDirectory, 0775, true);
+		}
+		file_put_contents($logDirectory . '/security-links.log', date('c') . ' /verifier-email/' . $token . PHP_EOL, FILE_APPEND | LOCK_EX);
+		$this->security->audit($userId, 'account_created', 'utilisateur', $userId, 'Inscription effectuée');
 
+		$this->security->audit((int) $user['id'], 'login_success', 'utilisateur', (int) $user['id'], null);
 		AuthSession::login($user);
 		$this->app->redirect('/accueil');
 	}
@@ -109,6 +122,7 @@ class AuthController
 		$user = $this->utilisateurs->findByEmail($email);
 
 		if ($user === null || (int) $user['actif'] !== 1 || !password_verify($password, $user['mot_de_passe_hash'])) {
+			$this->security->audit($user['id'] ?? null, 'login_failed', 'utilisateur', $user['id'] ?? null, 'E-mail ou mot de passe incorrect');
 			$this->app->response()->status(422);
 			$this->app->render('auth/login', [
 				'email' => $email,
@@ -199,8 +213,22 @@ class AuthController
 			'nom' => $data['nom'],
 			'prenom' => $data['prenom'],
 			'email' => $data['email'],
+			'email_pending' => strtolower((string) $data['email']) !== strtolower((string) $account['email'])
+				? strtolower((string) $data['email'])
+				: null,
 			'mot_de_passe_hash' => $passwordHash,
 		]);
+		if (strtolower((string) $data['email']) !== strtolower((string) $account['email'])) {
+			$token = bin2hex(random_bytes(32));
+			$expireAt = (new \DateTimeImmutable('+24 hours'))->format('Y-m-d H:i:s');
+			$this->utilisateurs->createEmailVerification((int) $user['id'], $data['email'], hash('sha256', $token), $expireAt);
+			$logDirectory = __DIR__ . '/../../log';
+			if (!is_dir($logDirectory)) {
+				@mkdir($logDirectory, 0775, true);
+			}
+			file_put_contents($logDirectory . '/security-links.log', date('c') . ' /verifier-email/' . $token . PHP_EOL, FILE_APPEND | LOCK_EX);
+			$this->security->audit((int) $user['id'], 'email_change_requested', 'utilisateur', (int) $user['id'], null);
+		}
 		$updatedUser = $this->utilisateurs->findActiveById((int) $user['id']);
 		if ($updatedUser === null) {
 			throw new \RuntimeException('Le compte modifié ne peut pas être chargé.');
@@ -236,8 +264,15 @@ class AuthController
 	private function profileMessage(): ?string
 	{
 		$query = $this->app->request()->query->getData();
-		return isset($query['message']) && $query['message'] === 'updated'
-			? 'Votre profil a été mis à jour.'
-			: null;
+		if (($query['message'] ?? null) === 'updated') {
+			return 'Votre profil a été mis à jour.';
+		}
+		if (($query['message'] ?? null) === 'verification_sent') {
+			return 'Un nouveau lien de vérification a été envoyé.';
+		}
+		if (($query['message'] ?? null) === 'email_required') {
+			return 'Vérifiez votre adresse e-mail avant de créer une réservation.';
+		}
+		return null;
 	}
 }

@@ -7,6 +7,10 @@
 
 PRAGMA foreign_keys = ON;
 
+DROP TABLE IF EXISTS historique_statut_reservation;
+DROP TABLE IF EXISTS audit_log;
+DROP TABLE IF EXISTS verification_email;
+DROP TABLE IF EXISTS reinitialisation_mot_de_passe;
 DROP VIEW  IF EXISTS v_calendrier_departs;
 DROP VIEW  IF EXISTS v_depart_places;
 DROP VIEW  IF EXISTS v_reservation_totaux;
@@ -39,7 +43,53 @@ CREATE TABLE utilisateur (
     role               TEXT NOT NULL DEFAULT 'utilisateur'
                        CHECK (role IN ('utilisateur', 'gestionnaire', 'administrateur')),
     actif              INTEGER NOT NULL DEFAULT 1 CHECK (actif IN (0, 1)),
+    email_verified_at  TEXT,
+    email_pending      TEXT,
     date_creation      TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE reinitialisation_mot_de_passe (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    utilisateur_id INTEGER NOT NULL,
+    token_hash TEXT NOT NULL,
+    expire_at TEXT NOT NULL,
+    used_at TEXT,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    FOREIGN KEY (utilisateur_id) REFERENCES utilisateur(id) ON DELETE CASCADE
+);
+
+CREATE TABLE verification_email (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    utilisateur_id INTEGER NOT NULL,
+    email TEXT NOT NULL,
+    token_hash TEXT NOT NULL,
+    expire_at TEXT NOT NULL,
+    used_at TEXT,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    FOREIGN KEY (utilisateur_id) REFERENCES utilisateur(id) ON DELETE CASCADE
+);
+
+CREATE TABLE audit_log (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    utilisateur_id INTEGER,
+    action TEXT NOT NULL,
+    entite TEXT,
+    entite_id INTEGER,
+    details TEXT,
+    adresse_ip TEXT,
+    date_action TEXT NOT NULL DEFAULT (datetime('now')),
+    FOREIGN KEY (utilisateur_id) REFERENCES utilisateur(id) ON DELETE SET NULL
+);
+
+CREATE TABLE historique_statut_reservation (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    reservation_id INTEGER NOT NULL,
+    ancien_statut TEXT NOT NULL,
+    nouveau_statut TEXT NOT NULL,
+    utilisateur_id INTEGER,
+    date_changement TEXT NOT NULL DEFAULT (datetime('now')),
+    FOREIGN KEY (reservation_id) REFERENCES reservation(id) ON DELETE CASCADE,
+    FOREIGN KEY (utilisateur_id) REFERENCES utilisateur(id) ON DELETE SET NULL
 );
 
 -- ---------------------------------------------------------------------

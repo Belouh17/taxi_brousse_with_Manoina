@@ -119,6 +119,14 @@ class PassagerController
 			$this->notFound();
 			return;
 		}
+		$user = \app\utils\AuthSession::user();
+		(new \app\models\SecurityModel($this->app->db()))->audit(
+			$user === null ? null : (int) $user['id'],
+			'passager_soft_deleted',
+			'passager',
+			(int) $id,
+			null
+		);
 
 		$this->app->redirect('/passagers?message=deleted');
 	}

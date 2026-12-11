@@ -117,6 +117,14 @@ class VoitureController
 			$this->notFound();
 			return;
 		}
+		$user = \app\utils\AuthSession::user();
+		(new \app\models\SecurityModel($this->app->db()))->audit(
+			$user === null ? null : (int) $user['id'],
+			'vehicule_deleted',
+			'vehicule',
+			(int) $id,
+			null
+		);
 
 		$this->app->redirect('/voitures?message=deleted');
 	}
