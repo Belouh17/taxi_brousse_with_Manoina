@@ -15,8 +15,51 @@ $csrfToken = \app\utils\AuthSession::csrfToken();
 	<title><?= $e($title ?? 'Gestion des taxis') ?></title>
 	<link rel="stylesheet" href="/css/chauffeurs.css">
 </head>
-<body>
+<body<?= $user !== null && empty($dashboard) ? ' class="with-global-sidebar"' : '' ?>>
 <?php if (empty($dashboard)) { ?>
+<?php if ($user !== null) { ?>
+<?php
+$currentPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
+$currentPath = is_string($currentPath) ? $currentPath : '/';
+?>
+<aside class="dashboard-sidebar global-dashboard-sidebar" aria-label="Navigation principale">
+	<a class="sidebar-brand" href="/accueil">
+		<span class="brand-mark" aria-hidden="true">TB</span>
+		<span>Taxi-Brousse</span>
+	</a>
+	<p class="sidebar-caption">MENU PRINCIPAL</p>
+	<nav class="sidebar-nav">
+		<a class="sidebar-link<?= $currentPath === '/accueil' || $currentPath === '/' ? ' is-active' : '' ?>" href="/accueil"><span aria-hidden="true">▦</span> Tableau de bord</a>
+		<a class="sidebar-link<?= strpos($currentPath, '/calendrier') === 0 ? ' is-active' : '' ?>" href="/calendrier"><span aria-hidden="true">◷</span> Calendrier</a>
+		<a class="sidebar-link<?= strpos($currentPath, '/reservations') === 0 ? ' is-active' : '' ?>" href="/reservations"><span aria-hidden="true">▤</span> Réservations</a>
+		<a class="sidebar-link<?= strpos($currentPath, '/passagers') === 0 ? ' is-active' : '' ?>" href="/passagers"><span aria-hidden="true">♙</span> Passagers</a>
+		<?php if (in_array($user['role'], ['gestionnaire', 'administrateur'], true)) { ?>
+			<a class="sidebar-link<?= strpos($currentPath, '/chauffeurs') === 0 ? ' is-active' : '' ?>" href="/chauffeurs"><span aria-hidden="true">♧</span> Chauffeurs</a>
+			<a class="sidebar-link<?= strpos($currentPath, '/voitures') === 0 ? ' is-active' : '' ?>" href="/voitures"><span aria-hidden="true">▰</span> Véhicules</a>
+			<a class="sidebar-link<?= strpos($currentPath, '/types-vehicules') === 0 ? ' is-active' : '' ?>" href="/types-vehicules"><span aria-hidden="true">◇</span> Catégories</a>
+			<a class="sidebar-link<?= strpos($currentPath, '/frais') === 0 ? ' is-active' : '' ?>" href="/frais"><span aria-hidden="true">◈</span> Frais</a>
+		<?php } ?>
+		<?php if ($user['role'] === 'administrateur') { ?>
+			<a class="sidebar-link<?= strpos($currentPath, '/admin') === 0 ? ' is-active' : '' ?>" href="/admin/journal"><span aria-hidden="true">◆</span> Administration</a>
+		<?php } ?>
+	</nav>
+	<div class="sidebar-account">
+		<p class="sidebar-caption">COMPTE</p>
+		<a class="sidebar-link<?= strpos($currentPath, '/profil') === 0 ? ' is-active' : '' ?>" href="/profil"><span aria-hidden="true">⚙</span> Mon profil</a>
+		<div class="sidebar-user">
+			<span class="sidebar-avatar" aria-hidden="true">TB</span>
+			<span>
+				<strong><?= $e($user['prenom']) ?></strong>
+				<small><?= $e($user['role']) ?></small>
+			</span>
+		</div>
+		<form method="post" action="/deconnexion">
+			<input type="hidden" name="_csrf" value="<?= $e($csrfToken) ?>">
+			<button class="sidebar-logout" type="submit">Déconnexion</button>
+		</form>
+	</div>
+</aside>
+<?php } ?>
 <nav aria-label="Navigation principale">
 	<a class="brand" href="/accueil" aria-label="Taxi-Brousse, accueil">
 		<span class="brand-mark" aria-hidden="true">TB</span>

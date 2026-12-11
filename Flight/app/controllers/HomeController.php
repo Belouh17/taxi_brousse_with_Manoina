@@ -59,7 +59,8 @@ class HomeController
 			$ownerId
 		);
 		$chart = [];
-		$maxRevenue = max(1, ...array_values($revenueByDay));
+		$revenueValues = array_values($revenueByDay);
+		$maxRevenue = (int) max(array_merge([1], $revenueValues));
 		for ($day = $rangeStart; $day < $rangeEnd; $day = $day->modify('+1 day')) {
 			$date = $day->format('Y-m-d');
 			$amount = $revenueByDay[$date] ?? 0;
