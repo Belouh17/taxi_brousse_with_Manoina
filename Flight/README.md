@@ -87,6 +87,17 @@ The reservation list supports text search, status/date filters, server-side sort
 
 The authenticated home page is a dashboard with a selectable date range (up to 366 days), planned departures, reservation counts, received payments, and a daily payments chart. Regular users see their own reservation and payment totals; manager and administrator roles see system-wide totals.
 
+The dashboard also flags planned departures with three or fewer seats available and reservations left pending for more than 24 hours. These counts are queried from SQLite and link to filtered calendar and reservation lists. In this application, seat availability is used instead of product stock because there is no product inventory.
+
+Passenger soft-deletions appear in `/corbeille`. Managers can restore passengers; only administrators can permanently delete a passenger, and the database's reservation history prevents permanent deletion of linked passengers. Restore and permanent-delete actions are recorded in the administrator journal. User preferences for French or English navigation/dashboard labels and visibility of dashboard alerts are saved in SQLite and follow the account across browsers after login. Notifications currently mean dashboard alerts only; no email or push notifications are sent.
+
+### État des fonctions du niveau 3, partie 2
+
+- **Terminé dans le code :** corbeille/restauration des passagers, journalisation, alertes de départs presque complets et de réservations en attente depuis 24 h, préférences de langue et affichage des alertes.
+- **Terminé dans le code pour la création de réservation :** état en ligne/hors ligne, saisie conservée en cas d'échec réseau, nouvel essai avec le même jeton (valide une heure) et unicité serveur pour éviter un doublon.
+- **À tester en navigateur :** permissions effectives, parcours de restauration/suppression, persistance des préférences après reconnexion depuis un autre navigateur, coupure réseau réelle, affichage téléphone/ordinateur et scénarios de démonstration. La reprise réseau n'est actuellement branchée que sur le formulaire de création de réservation.
+- **À faire :** reprise réseau sur les autres formulaires; traduction des écrans secondaires; vérification/documentation complète des recherches et du jalon final.
+
 Use these pages to list, add, view, edit, and delete records:
 
 - `http://localhost:8000/calendrier` (public monthly calendar of upcoming departures)
@@ -104,7 +115,7 @@ Foreign-key enforcement is enabled on the SQLite connection. Reservation and fee
 - Mot de passe oublié : `/mot-de-passe-oublie`
 - Vérification de l'e-mail : lien envoyé à l'inscription, renvoi depuis `/profil`
 - Journal administrateur : `/admin/journal`
-- Les liens de réinitialisation et de vérification sont simulés dans `log/security-links.log` en environnement local.
+- Les liens de réinitialisation et de vérification sont simulés dans `log/security-links.log` en environnement local; ce fichier est ignoré par Git et ne doit pas être publié.
 - Les jetons sont stockés hachés avec SHA-256 ; ils expirent après 30 minutes pour le mot de passe et 24 heures pour l'e-mail.
 - Les demandes de réinitialisation sont limitées à 3 par adresse pendant 15 minutes.
 
