@@ -194,11 +194,23 @@ class ReservationModel
 	{
 		$this->db->beginTransaction();
 		try {
-			$this->db->runQuery(
-				'INSERT INTO reservation (passager_id, utilisateur_id, statut)
-				VALUES (?, ?, ?)',
-				[$data['passager_id'], $data['utilisateur_id'], $data['statut']]
+			$statement = $this->db->runQuery(
+				'INSERT INTO reservation (passager_id, utilisateur_id, statut, submission_key)
+				VALUES (?, ?, ?, ?)
+				ON CONFLICT(submission_key) DO NOTHING',
+				[$data['passager_id'], $data['utilisateur_id'], $data['statut'], $data['submission_key']]
 			);
+			if ($statement->rowCount() === 0) {
+				$reservationId = (int) $this->db->fetchField(
+					'SELECT id FROM reservation WHERE submission_key = ?',
+					[$data['submission_key']]
+				);
+				if ($reservationId < 1) {
+					throw new \RuntimeException('The submitted reservation could not be resolved.');
+				}
+				$this->db->commit();
+				return $reservationId;
+			}
 			$reservationId = (int) $this->db->lastInsertId();
 			foreach ($data['lines'] as $line) {
 				$departure = $this->departInfo($line['depart_id']);
@@ -347,6 +359,9 @@ class ReservationModel
 		if (isset($filters['date_fin']) && $filters['date_fin'] !== '') {
 			$conditions[] = 'date(d.date_depart) <= ?';
 			$params[] = $filters['date_fin'];
+		}
+		if (($filters['retard'] ?? '') === '1') {
+			$conditions[] = 'r.statut = \'en_attente\' AND datetime(r.date_reservation) <= datetime(\'now\', \'-24 hours\')';
 		}
 
 		return [$conditions === [] ? '' : ' WHERE ' . implode(' AND ', $conditions), $params];

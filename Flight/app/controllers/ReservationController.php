@@ -31,6 +31,7 @@ class ReservationController
 			'statut' => isset($query['statut']) && is_string($query['statut']) ? $query['statut'] : '',
 			'date_debut' => isset($query['date_debut']) && is_string($query['date_debut']) ? $query['date_debut'] : '',
 			'date_fin' => isset($query['date_fin']) && is_string($query['date_fin']) ? $query['date_fin'] : '',
+			'retard' => isset($query['retard']) && $query['retard'] === '1' ? '1' : '',
 		];
 		$errors = [];
 		if ($filters['statut'] !== '' && !in_array($filters['statut'], ['en_attente', 'payee', 'annulee'], true)) {
@@ -92,6 +93,7 @@ class ReservationController
 				'statut' => $filters['statut'],
 				'date_debut' => $filters['date_debut'],
 				'date_fin' => $filters['date_fin'],
+				'retard' => $filters['retard'],
 				'tri' => $sort,
 				'sens' => $direction,
 			], static function ($value): bool {
@@ -102,7 +104,9 @@ class ReservationController
 
 	public function create(): void
 	{
-		$this->renderForm($this->emptyReservation(), [], 'create');
+		$reservation = $this->emptyReservation();
+		$reservation['submission_key'] = AuthSession::submissionToken();
+		$this->renderForm($reservation, [], 'create');
 	}
 
 	public function store(): void
@@ -115,6 +119,12 @@ class ReservationController
 		[$data, $errors] = $this->validate($this->requestData());
 		if ($errors !== []) {
 			$this->app->response()->status(422);
+			$this->renderForm($data, $errors, 'create');
+			return;
+		}
+		if (!AuthSession::isSubmissionTokenValid($data['submission_key'])) {
+			$this->app->response()->status(419);
+			$errors['submission_key'] = 'Ce formulaire a déjà été envoyé ou a expiré. Vérifiez la liste des réservations avant de recommencer.';
 			$this->renderForm($data, $errors, 'create');
 			return;
 		}
@@ -304,6 +314,7 @@ class ReservationController
 		return [
 			'passager_id' => '',
 			'statut' => 'en_attente',
+			'submission_key' => '',
 			'depart_id' => '',
 			'numero_place' => '',
 			'poids_bagage_kg' => '0',
@@ -334,6 +345,7 @@ class ReservationController
 			: null;
 		$this->app->render('reservations/form', [
 			'reservation' => $reservation,
+			'submissionKey' => $mode === 'create' ? (string) ($reservation['submission_key'] ?? '') : '',
 			'passagers' => $this->reservations->passagers(),
 			'departs' => $this->reservations->departs($currentDeparture),
 			'errors' => $errors,

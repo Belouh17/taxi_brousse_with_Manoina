@@ -33,6 +33,7 @@ require __DIR__ . '/../_header.php';
 		</label>
 		<label>Départ à partir du <input type="date" name="date_debut" value="<?= $e($filters['date_debut']) ?>"></label>
 		<label>Jusqu’au <input type="date" name="date_fin" value="<?= $e($filters['date_fin']) ?>"></label>
+		<label><input type="checkbox" name="retard" value="1" <?= $filters['retard'] === '1' ? 'checked' : '' ?>> En attente depuis plus de 24 h</label>
 		<input type="hidden" name="tri" value="<?= $e($sort) ?>">
 		<input type="hidden" name="sens" value="<?= $e($direction) ?>">
 		<button type="submit">Filtrer</button>
@@ -40,7 +41,7 @@ require __DIR__ . '/../_header.php';
 	</form>
 	<p class="result-count"><?= $e($total) ?> réservation<?= $total === 1 ? '' : 's' ?> trouvée<?= $total === 1 ? '' : 's' ?>.</p>
 	<?php if ($reservations === []) { ?>
-		<p class="empty-state" role="status"><?= $total === 0 && ($filters['q'] !== '' || $filters['statut'] !== '' || $filters['date_debut'] !== '' || $filters['date_fin'] !== '') ? 'Aucune réservation ne correspond à ces filtres. Modifiez la recherche ou effacez les filtres.' : 'Aucune réservation n’est enregistrée pour le moment.' ?></p>
+		<p class="empty-state" role="status"><?= $total === 0 && ($filters['q'] !== '' || $filters['statut'] !== '' || $filters['date_debut'] !== '' || $filters['date_fin'] !== '' || $filters['retard'] !== '') ? 'Aucune réservation ne correspond à ces filtres. Modifiez la recherche ou effacez les filtres.' : 'Aucune réservation n’est enregistrée pour le moment.' ?></p>
 	<?php } else { ?>
 		<table>
 			<thead><tr>

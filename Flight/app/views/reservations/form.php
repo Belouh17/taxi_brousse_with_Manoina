@@ -12,8 +12,12 @@ require __DIR__ . '/../_header.php';
 	<?php if ($passagers === [] || $departs === []) { ?>
 		<p class="errors">Pour enregistrer une reservation, il faut au moins un passager et un depart planifie.</p>
 	<?php } ?>
-	<form method="post" action="<?= $e($action) ?>">
+	<form method="post" action="<?= $e($action) ?>"<?= $mode === 'create' ? ' data-network-resilient' : '' ?>>
 		<input type="hidden" name="_csrf" value="<?= $e($csrfToken) ?>">
+		<?php if ($mode === 'create') { ?>
+			<input type="hidden" name="submission_key" value="<?= $e($submissionKey) ?>">
+			<p class="notice network-status" data-network-status role="status" aria-live="polite" hidden></p>
+		<?php } ?>
 		<label>Passager
 			<select name="passager_id" required>
 				<option value="">Choisir un passager</option>
