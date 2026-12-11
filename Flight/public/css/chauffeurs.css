@@ -1057,6 +1057,42 @@ select[aria-invalid="true"] {
 	font-size: .82rem;
 }
 
+.reservation-lines {
+	display: grid;
+	gap: .85rem;
+	margin: 1rem 0;
+	border: 0;
+	padding: 0;
+}
+
+.reservation-line {
+	display: grid;
+	grid-template-columns: minmax(220px, 2fr) minmax(130px, 1fr) minmax(150px, 1fr) auto;
+	gap: .8rem;
+	align-items: end;
+	padding: .85rem;
+	border: 1px solid var(--line);
+	border-radius: .75rem;
+	background: var(--surface);
+}
+
+.reservation-line label {
+	margin: 0;
+}
+
+.reservation-line [data-remove-line] {
+	min-height: 42px;
+	background: transparent;
+	border: 1px solid #dc6c68;
+	color: #b91c1c;
+}
+
+@media (max-width: 760px) {
+	.reservation-line {
+		grid-template-columns: 1fr;
+	}
+}
+
 .pagination {
 	display: flex;
 	align-items: center;

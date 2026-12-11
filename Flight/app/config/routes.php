@@ -7,6 +7,7 @@ use app\controllers\FraisPlacementController;
 use app\controllers\HomeController;
 use app\controllers\PassagerController;
 use app\controllers\ReservationController;
+use app\controllers\TypeVehiculeController;
 use app\controllers\VoitureController;
 use app\middlewares\SecurityHeadersMiddleware;
 use app\utils\AuthRoute;
@@ -63,6 +64,14 @@ $router->group('', function (Router $router) use ($route, $roles, $managers, $ad
 	$router->post('/voitures/@id:[0-9]+/update', $route(VoitureController::class, 'update', $managers));
 	$router->get('/voitures/@id:[0-9]+/delete', $route(VoitureController::class, 'confirmDelete', $administrators));
 	$router->post('/voitures/@id:[0-9]+/delete', $route(VoitureController::class, 'delete', $administrators));
+
+	$router->get('/types-vehicules', $route(TypeVehiculeController::class, 'index', $managers));
+	$router->get('/types-vehicules/create', $route(TypeVehiculeController::class, 'create', $managers));
+	$router->post('/types-vehicules', $route(TypeVehiculeController::class, 'store', $managers));
+	$router->get('/types-vehicules/@id:[0-9]+/edit', $route(TypeVehiculeController::class, 'edit', $managers));
+	$router->post('/types-vehicules/@id:[0-9]+/update', $route(TypeVehiculeController::class, 'update', $managers));
+	$router->get('/types-vehicules/@id:[0-9]+/delete', $route(TypeVehiculeController::class, 'confirmDelete', $administrators));
+	$router->post('/types-vehicules/@id:[0-9]+/delete', $route(TypeVehiculeController::class, 'delete', $administrators));
 
 	$router->get('/reservations', $route(ReservationController::class, 'index', $roles));
 	$router->get('/reservations/create', $route(ReservationController::class, 'create', $roles));

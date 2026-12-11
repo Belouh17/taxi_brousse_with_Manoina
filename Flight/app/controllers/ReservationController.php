@@ -210,37 +210,70 @@ class ReservationController
 			$errors['statut'] = 'Veuillez choisir un statut valide.';
 		}
 
-		$departureId = filter_var($data['depart_id'], FILTER_VALIDATE_INT);
-		$departure = $departureId !== false && $departureId > 0
-			? $this->reservations->departInfo($departureId)
-			: null;
-		if ($departure === null || ($departure['statut'] !== 'planifie' && (int) ($current['depart_id'] ?? 0) !== $departureId)) {
-			$errors['depart_id'] = 'Veuillez choisir un départ planifié existant.';
-		} else {
-			$data['depart_id'] = $departureId;
+		$departureIds = isset($input['depart_id']) && is_array($input['depart_id']) ? $input['depart_id'] : [];
+		$seatNumbers = isset($input['numero_place']) && is_array($input['numero_place']) ? $input['numero_place'] : [];
+		$baggageWeights = isset($input['poids_bagage_kg']) && is_array($input['poids_bagage_kg']) ? $input['poids_bagage_kg'] : [];
+		$lines = [];
+		if ($departureIds === [] && isset($input['depart_id'])) {
+			$departureIds = [$input['depart_id']];
+			$seatNumbers = [$input['numero_place'] ?? ''];
+			$baggageWeights = [$input['poids_bagage_kg'] ?? '0'];
 		}
 
-		$seat = filter_var($data['numero_place'], FILTER_VALIDATE_INT);
-		if ($seat === false || $seat < 1 || ($departure !== null && $seat > (int) $departure['nb_places'])) {
-			$errors['numero_place'] = 'Le numéro de place dépasse la capacité du véhicule.';
-		} else {
-			$data['numero_place'] = $seat;
-		}
-
-		$baggage = filter_var($data['poids_bagage_kg'], FILTER_VALIDATE_INT);
-		if ($baggage === false || $baggage < 0) {
-			$errors['poids_bagage_kg'] = 'Le poids du bagage doit être un entier positif ou nul.';
-		} else {
-			$data['poids_bagage_kg'] = $baggage;
-		}
-
-		if ($departure !== null && $seat !== false && $data['statut'] !== 'annulee') {
-			$placeId = $current['reservation_place_id'] ?? null;
-			$exceptPlaceId = $placeId === null ? null : (int) $placeId;
-			if (!$this->reservations->seatIsAvailable($departureId, $seat, $exceptPlaceId)) {
-				$errors['numero_place'] = 'Cette place est déjà réservée pour ce départ.';
+		foreach ($departureIds as $index => $departureValue) {
+			$lineErrors = [];
+			$departureId = filter_var($departureValue, FILTER_VALIDATE_INT);
+			$departure = $departureId !== false && $departureId > 0
+				? $this->reservations->departInfo($departureId)
+				: null;
+			if ($departure === null || ($departure['statut'] !== 'planifie' && $current === null)) {
+				$lineErrors['depart_id'] = 'Veuillez choisir un départ planifié existant.';
 			}
+
+			$seat = filter_var($seatNumbers[$index] ?? null, FILTER_VALIDATE_INT);
+			if ($seat === false || $seat < 1 || ($departure !== null && $seat > (int) $departure['nb_places'])) {
+				$lineErrors['numero_place'] = 'Le numéro de place dépasse la capacité du véhicule.';
+			}
+			$baggage = filter_var($baggageWeights[$index] ?? 0, FILTER_VALIDATE_INT);
+			if ($baggage === false || $baggage < 0) {
+				$lineErrors['poids_bagage_kg'] = 'Le poids du bagage doit être un entier positif ou nul.';
+			}
+
+			if ($lineErrors !== []) {
+				foreach ($lineErrors as $field => $message) {
+					$errors[$field] = $message;
+				}
+				continue;
+			}
+
+			$existingPlaceId = null;
+			if ($current !== null) {
+				foreach ($current['lines'] ?? [] as $currentLine) {
+					if ((int) $currentLine['depart_id'] === $departureId && (int) $currentLine['numero_place'] === $seat) {
+						$existingPlaceId = (int) $currentLine['reservation_place_id'];
+						break;
+					}
+				}
+			}
+			if ($data['statut'] !== 'annulee'
+				&& !$this->reservations->seatIsAvailable($departureId, $seat, $existingPlaceId)) {
+				$errors['numero_place'] = 'Cette place est déjà réservée pour ce départ.';
+				continue;
+			}
+
+			$lines[] = [
+				'depart_id' => $departureId,
+				'numero_place' => $seat,
+				'poids_bagage_kg' => $baggage,
+			];
 		}
+		if ($lines === []) {
+			$errors['lines'] = 'Ajoutez au moins une ligne à la réservation.';
+		}
+		$data['lines'] = $lines;
+		$data['depart_id'] = $lines[0]['depart_id'] ?? '';
+		$data['numero_place'] = $lines[0]['numero_place'] ?? '';
+		$data['poids_bagage_kg'] = $lines[0]['poids_bagage_kg'] ?? '0';
 
 		return [$data, $errors];
 	}

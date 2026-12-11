@@ -93,6 +93,7 @@ Use these pages to list, add, view, edit, and delete records:
 - `http://localhost:8000/passagers` (with pagination and logical deletion)
 - `http://localhost:8000/chauffeurs`
 - `http://localhost:8000/voitures`
+- `http://localhost:8000/types-vehicules` (catégories de véhicules)
 - `http://localhost:8000/reservations`
 - `http://localhost:8000/frais`
 

@@ -65,8 +65,24 @@ class ReservationModel
 			$params
 		);
 		$data = $this->rowToArray($row);
+		if ($data === []) {
+			return null;
+		}
+		$lineRows = $this->db->fetchAll(
+			'SELECT rp.id AS reservation_place_id, rp.depart_id, rp.numero_place,
+				rp.prix_place, rp.poids_bagage_kg, rp.statut AS place_status,
+				d.date_depart, l.ville_depart, l.ville_arrivee, v.immatriculation
+			FROM reservation_place rp
+			JOIN depart d ON d.id = rp.depart_id
+			JOIN ligne l ON l.id = d.ligne_id
+			JOIN vehicule v ON v.id = d.vehicule_id
+			WHERE rp.reservation_id = ?
+			ORDER BY rp.id',
+			[$id]
+		);
+		$data['lines'] = array_map([$this, 'rowToArray'], $lineRows);
 
-		return $data === [] ? null : $data;
+		return $data;
 	}
 
 	public function idExists(int $id): bool
@@ -173,7 +189,6 @@ class ReservationModel
 
 	public function create(array $data): int
 	{
-		$departure = $this->departInfo($data['depart_id']);
 		$this->db->beginTransaction();
 		try {
 			$this->db->runQuery(
@@ -182,19 +197,22 @@ class ReservationModel
 				[$data['passager_id'], $data['utilisateur_id'], $data['statut']]
 			);
 			$reservationId = (int) $this->db->lastInsertId();
-			$this->db->runQuery(
-				'INSERT INTO reservation_place
-					(reservation_id, depart_id, numero_place, prix_place, poids_bagage_kg, statut)
-				VALUES (?, ?, ?, ?, ?, ?)',
-				[
-					$reservationId,
-					$data['depart_id'],
-					$data['numero_place'],
-					$departure['prix_place'],
-					$data['poids_bagage_kg'],
-					$data['statut'] === 'annulee' ? 'annulee' : 'reservee',
-				]
-			);
+			foreach ($data['lines'] as $line) {
+				$departure = $this->departInfo($line['depart_id']);
+				$this->db->runQuery(
+					'INSERT INTO reservation_place
+						(reservation_id, depart_id, numero_place, prix_place, poids_bagage_kg, statut)
+					VALUES (?, ?, ?, ?, ?, ?)',
+					[
+						$reservationId,
+						$line['depart_id'],
+						$line['numero_place'],
+						$departure['prix_place'],
+						$line['poids_bagage_kg'],
+						$data['statut'] === 'annulee' ? 'annulee' : 'reservee',
+					]
+				);
+			}
 			$this->db->commit();
 		} finally {
 			if ($this->db->inTransaction()) {
@@ -207,8 +225,6 @@ class ReservationModel
 
 	public function update(int $id, array $data): void
 	{
-		$current = $this->find($id);
-		$departure = $this->departInfo($data['depart_id']);
 		$this->db->beginTransaction();
 		try {
 			$this->db->runQuery(
@@ -216,32 +232,20 @@ class ReservationModel
 				WHERE id = ?',
 				[$data['passager_id'], $data['statut'], $id]
 			);
-			if ($current['reservation_place_id'] === null) {
+			$this->db->runQuery('DELETE FROM reservation_place WHERE reservation_id = ?', [$id]);
+			foreach ($data['lines'] as $line) {
+				$departure = $this->departInfo($line['depart_id']);
 				$this->db->runQuery(
 					'INSERT INTO reservation_place
 						(reservation_id, depart_id, numero_place, prix_place, poids_bagage_kg, statut)
 					VALUES (?, ?, ?, ?, ?, ?)',
 					[
 						$id,
-						$data['depart_id'],
-						$data['numero_place'],
+						$line['depart_id'],
+						$line['numero_place'],
 						$departure['prix_place'],
-						$data['poids_bagage_kg'],
+						$line['poids_bagage_kg'],
 						$data['statut'] === 'annulee' ? 'annulee' : 'reservee',
-					]
-				);
-			} else {
-				$this->db->runQuery(
-					'UPDATE reservation_place
-					SET depart_id = ?, numero_place = ?, prix_place = ?, poids_bagage_kg = ?, statut = ?
-					WHERE id = ?',
-					[
-						$data['depart_id'],
-						$data['numero_place'],
-						$departure['prix_place'],
-						$data['poids_bagage_kg'],
-						$data['statut'] === 'annulee' ? 'annulee' : 'reservee',
-						$current['reservation_place_id'],
 					]
 				);
 			}

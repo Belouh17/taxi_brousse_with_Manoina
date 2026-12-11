@@ -8,8 +8,8 @@
 
 | Champ | Valeur |
 |---|---|
-| Membre 1 (user git) | … |
-| ETU 1 (numéro étudiant du membre 1) | … |
+| Membre 1 (user git) | belouh17 |
+| ETU 1 (numéro étudiant du membre 1) | ETU003991 |
 | Membre 2 (user git) | … |
 | ETU 2 (numéro étudiant du membre 2) | … |
 | Contexte choisi (gargote, papeterie, autre) | … |

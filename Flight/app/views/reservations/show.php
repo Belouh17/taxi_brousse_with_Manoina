@@ -6,15 +6,25 @@ require __DIR__ . '/../_header.php';
 	<h1>Réservation #<?= $e($reservation['reservation_id']) ?></h1>
 	<dl>
 		<dt>Passager</dt><dd><?= $e($reservation['passager_name']) ?> (<?= $e($reservation['passager_telephone']) ?>)</dd>
-		<dt>Départ</dt><dd><?= $e($reservation['ville_depart'] . ' → ' . $reservation['ville_arrivee']) ?></dd>
-		<dt>Date du départ</dt><dd><?= $e($reservation['date_depart'] ?? '') ?></dd>
-		<dt>Véhicule</dt><dd><?= $e($reservation['immatriculation'] ?? '') ?></dd>
-		<dt>Place</dt><dd><?= $e($reservation['numero_place'] ?? '') ?></dd>
-		<dt>Prix figé (Ariary)</dt><dd><?= $e($reservation['prix_place'] ?? '') ?></dd>
-		<dt>Poids des bagages (kg)</dt><dd><?= $e($reservation['poids_bagage_kg'] ?? 0) ?></dd>
 		<dt>Statut</dt><dd><?= $e($reservation['status']) ?></dd>
 		<dt>Réservée le</dt><dd><?= $e($reservation['date_reservation']) ?></dd>
 	</dl>
+	<h2>Places réservées</h2>
+	<table>
+		<thead><tr><th>Départ</th><th>Date</th><th>Véhicule</th><th>Place</th><th>Prix figé (Ar)</th><th>Bagages (kg)</th></tr></thead>
+		<tbody>
+		<?php foreach ($reservation['lines'] ?? [] as $line) { ?>
+			<tr>
+				<td><?= $e($line['ville_depart'] . ' → ' . $line['ville_arrivee']) ?></td>
+				<td><?= $e($line['date_depart']) ?></td>
+				<td><?= $e($line['immatriculation']) ?></td>
+				<td><?= $e($line['numero_place']) ?></td>
+				<td><?= $e($line['prix_place']) ?></td>
+				<td><?= $e($line['poids_bagage_kg']) ?></td>
+			</tr>
+		<?php } ?>
+		</tbody>
+	</table>
 	<p class="actions">
 		<?php if (in_array($user['role'], ['gestionnaire', 'administrateur'], true)) { ?>
 			<a href="/reservations/<?= $e($reservation['reservation_id']) ?>/edit">Modifier</a>

@@ -29,6 +29,7 @@ require __DIR__ . '/../_header.php';
 				<?php if (in_array($user['role'], ['gestionnaire', 'administrateur'], true)) { ?>
 					<a class="sidebar-link" href="/chauffeurs"><span aria-hidden="true">♧</span> Chauffeurs</a>
 					<a class="sidebar-link" href="/voitures"><span aria-hidden="true">▰</span> Véhicules</a>
+					<a class="sidebar-link" href="/types-vehicules"><span aria-hidden="true">◇</span> Catégories</a>
 					<a class="sidebar-link" href="/frais"><span aria-hidden="true">◈</span> Frais</a>
 				<?php } ?>
 			</nav>

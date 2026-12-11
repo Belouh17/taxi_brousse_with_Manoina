@@ -30,6 +30,7 @@ $csrfToken = \app\utils\AuthSession::csrfToken();
 			<?php if ($user['role'] === 'gestionnaire' || $user['role'] === 'administrateur') { ?>
 				<a href="/chauffeurs">Chauffeurs</a>
 				<a href="/voitures">Véhicules</a>
+				<a href="/types-vehicules">Catégories</a>
 				<a href="/frais">Frais</a>
 			<?php } ?>
 			<a href="/profil">Mon profil</a>
@@ -52,6 +53,7 @@ $sectionLabels = [
 	'voitures' => 'Véhicules',
 	'reservations' => 'Réservations',
 	'frais' => 'Frais',
+	'types-vehicules' => 'Catégories',
 	'profil' => 'Mon profil',
 	'calendrier' => 'Calendrier',
 	'inscription' => 'Inscription',
