@@ -23,6 +23,14 @@ class CalendrierController
 		$monthStart = $currentMonth;
 		$error = null;
 		$query = $this->app->request()->query->getData();
+		$placesMax = null;
+		if (isset($query['places_max'])) {
+			$placesMax = filter_var($query['places_max'], FILTER_VALIDATE_INT);
+			if ($placesMax === false || $placesMax < 1 || $placesMax > 3) {
+				$placesMax = null;
+				$error = 'Le seuil de places disponibles est invalide.';
+			}
+		}
 
 		if (array_key_exists('mois', $query)) {
 			$month = $query['mois'];
@@ -56,6 +64,14 @@ class CalendrierController
 			$rangeStart->format('Y-m-d H:i:s'),
 			$nextMonth->format('Y-m-d H:i:s')
 		);
+		if ($placesMax !== null) {
+			$departures = array_values(array_filter(
+				$departures,
+				static function (array $departure) use ($placesMax): bool {
+					return (int) $departure['places_libres'] <= $placesMax;
+				}
+			));
+		}
 
 		$departuresByDate = [];
 		foreach ($departures as &$departure) {
@@ -94,6 +110,7 @@ class CalendrierController
 			'cells' => $cells,
 			'departures' => $departures,
 			'error' => $error,
+			'placesMax' => $placesMax,
 		]);
 	}
 }

@@ -7,6 +7,9 @@ require __DIR__ . '/../_header.php';
 <main>
 	<h1>Calendrier des trajets</h1>
 	<p>Consultez les départs planifiés à venir et les places encore disponibles.</p>
+	<?php if ($placesMax !== null) { ?>
+		<p class="notice">Départs filtrés : <?= $e($placesMax) ?> places disponibles au maximum. <a href="/calendrier">Effacer le filtre</a></p>
+	<?php } ?>
 
 	<?php if ($error !== null) { ?>
 		<p class="errors" role="alert"><?= $e($error) ?></p>

@@ -1172,6 +1172,15 @@ body.with-global-sidebar > main {
 	animation: fade-up .5s ease-out both;
 }
 
+.dashboard-alerts {
+	margin: 0;
+	padding-left: 1.5rem;
+}
+
+.dashboard-alerts li {
+	margin: 0.65rem 0;
+}
+
 .panel-heading {
 	margin-bottom: .85rem;
 }

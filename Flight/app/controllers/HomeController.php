@@ -76,6 +76,15 @@ class HomeController
 			$now->format('Y-m-d H:i:s'),
 			$now->modify('+30 days')->format('Y-m-d H:i:s')
 		);
+		$roleLabels = $user['language'] === 'en'
+			? ['utilisateur' => 'User', 'gestionnaire' => 'Manager', 'administrateur' => 'Administrator']
+			: ['utilisateur' => 'Utilisateur', 'gestionnaire' => 'Gestionnaire', 'administrateur' => 'Administrateur'];
+		$alerts = $dashboard->alerts(
+			$now->format('Y-m-d H:i:s'),
+			$now->modify('+30 days')->format('Y-m-d H:i:s'),
+			$now->modify('-24 hours')->format('Y-m-d H:i:s'),
+			$ownerId
+		);
 		foreach ($upcomingTrips as &$trip) {
 			$trip['display_date'] = (new \DateTimeImmutable($trip['date_depart']))->format('d/m/Y H:i');
 		}
@@ -84,12 +93,8 @@ class HomeController
 		$this->app->render('accueil/index', [
 			'user' => $user,
 			'dashboard' => true,
-			'roleLabel' => [
-				'utilisateur' => 'Utilisateur',
-				'gestionnaire' => 'Gestionnaire',
-				'administrateur' => 'Administrateur',
-			][$user['role']] ?? 'Utilisateur',
-			'todayLabel' => $now->format('d/m/Y'),
+			'roleLabel' => $roleLabels[$user['role']] ?? ($user['language'] === 'en' ? 'User' : 'Utilisateur'),
+			'todayLabel' => $user['language'] === 'en' ? $now->format('M d, Y') : $now->format('d/m/Y'),
 			'stats' => [
 				'departures' => $summary['departures'],
 				'revenue' => $summary['revenue'],
@@ -97,6 +102,7 @@ class HomeController
 				'reservations' => $summary['reservations'],
 			],
 			'upcomingTrips' => array_slice($upcomingTrips, 0, 5),
+			'alerts' => $alerts,
 			'period' => [
 				'start' => $rangeStart->format('Y-m-d'),
 				'end' => $end->format('Y-m-d'),

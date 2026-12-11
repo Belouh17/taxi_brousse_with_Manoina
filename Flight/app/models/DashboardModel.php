@@ -79,4 +79,38 @@ class DashboardModel
 		return $revenue;
 	}
 
+	public function alerts(string $now, string $departureEnd, string $overdueBefore, ?int $ownerId): array
+	{
+		$departures = $this->db->fetchAll(
+			'SELECT depart_id, date_depart, trajet, places_libres
+			FROM v_calendrier_departs
+			WHERE statut = \'planifie\'
+				AND datetime(date_depart) >= datetime(?)
+				AND datetime(date_depart) < datetime(?)
+				AND places_libres BETWEEN 1 AND 3
+			ORDER BY date_depart, depart_id',
+			[$now, $departureEnd]
+		);
+		$overdueSql = 'SELECT COUNT(*) FROM reservation
+			WHERE statut = \'en_attente\' AND datetime(date_reservation) <= datetime(?)';
+		$params = [$overdueBefore];
+		if ($ownerId !== null) {
+			$overdueSql .= ' AND utilisateur_id = ?';
+			$params[] = $ownerId;
+		}
+
+		return [
+			'low_capacity_departures' => array_map([$this, 'rowToArray'], $departures),
+			'overdue_reservations' => (int) $this->db->fetchField($overdueSql, $params),
+		];
+	}
+
+	private function rowToArray($row): array
+	{
+		if ($row instanceof \flight\util\Collection) {
+			return $row->getData();
+		}
+
+		return is_array($row) ? $row : [];
+	}
 }
