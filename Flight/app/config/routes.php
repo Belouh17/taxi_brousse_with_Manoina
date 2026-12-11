@@ -3,6 +3,7 @@
 use app\controllers\AuthController;
 use app\controllers\CalendrierController;
 use app\controllers\ChauffeurController;
+use app\controllers\CorbeilleController;
 use app\controllers\FraisPlacementController;
 use app\controllers\HomeController;
 use app\controllers\PassagerController;
@@ -58,6 +59,10 @@ $router->group('', function (Router $router) use ($route, $roles, $managers, $ad
 	$router->post('/passagers/@id:[0-9]+/update', $route(PassagerController::class, 'update', $roles));
 	$router->get('/passagers/@id:[0-9]+/delete', $route(PassagerController::class, 'confirmDelete', $managers));
 	$router->post('/passagers/@id:[0-9]+/delete', $route(PassagerController::class, 'delete', $managers));
+	$router->get('/corbeille', $route(CorbeilleController::class, 'index', $roles));
+	$router->post('/corbeille/@id:[0-9]+/restaurer', $route(CorbeilleController::class, 'restore', $managers));
+	$router->get('/corbeille/@id:[0-9]+/supprimer-definitivement', $route(CorbeilleController::class, 'confirmPermanentlyDelete', $administrators));
+	$router->post('/corbeille/@id:[0-9]+/supprimer-definitivement', $route(CorbeilleController::class, 'permanentlyDelete', $administrators));
 
 	$router->get('/chauffeurs', $route(ChauffeurController::class, 'index', $managers));
 	$router->get('/chauffeurs/create', $route(ChauffeurController::class, 'create', $managers));

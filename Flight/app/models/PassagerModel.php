@@ -35,6 +35,32 @@ class PassagerModel
 		);
 	}
 
+	public function deleted(): array
+	{
+		$rows = $this->db->fetchAll(
+			'SELECT id AS passager_id, nom, telephone, cin, date_creation, date_suppression
+			FROM passager
+			WHERE date_suppression IS NOT NULL
+			ORDER BY date_suppression DESC, id DESC
+			LIMIT 100'
+		);
+
+		return array_map([$this, 'rowToArray'], $rows);
+	}
+
+	public function findDeleted(int $id): ?array
+	{
+		$row = $this->db->fetchRow(
+			'SELECT id AS passager_id, nom, telephone, cin, date_creation, date_suppression
+			FROM passager
+			WHERE id = ? AND date_suppression IS NOT NULL',
+			[$id]
+		);
+		$data = $this->rowToArray($row);
+
+		return $data === [] ? null : $data;
+	}
+
 	public function find(int $id): ?array
 	{
 		$row = $this->db->fetchRow(
@@ -46,6 +72,37 @@ class PassagerModel
 		$data = $this->rowToArray($row);
 
 		return $data === [] ? null : $data;
+	}
+
+	public function restore(int $id): bool
+	{
+		$statement = $this->db->runQuery(
+			'UPDATE passager SET date_suppression = NULL
+			WHERE id = ? AND date_suppression IS NOT NULL',
+			[$id]
+		);
+
+		return $statement->rowCount() > 0;
+	}
+
+	public function canPermanentlyDelete(int $id): bool
+	{
+		return (int) $this->db->fetchField(
+			'SELECT COUNT(*) FROM reservation WHERE passager_id = ?',
+			[$id]
+		) === 0;
+	}
+
+	public function permanentlyDelete(int $id): bool
+	{
+		$statement = $this->db->runQuery(
+			'DELETE FROM passager
+			WHERE id = ? AND date_suppression IS NOT NULL
+				AND NOT EXISTS (SELECT 1 FROM reservation WHERE passager_id = ?)',
+			[$id, $id]
+		);
+
+		return $statement->rowCount() > 0;
 	}
 
 	public function phoneExists(string $phone, ?int $exceptId = null): bool
