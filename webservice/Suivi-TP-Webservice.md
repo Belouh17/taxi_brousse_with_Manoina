@@ -15,11 +15,11 @@
 |--------|----------|--------|-------------------|---------------------|
 | 0 | Préparation | Fait | 2 | 3b61db7 |
 | 1 | Isoler le modèle | Fait | 1 | — (déjà isolé dans le dépôt initial) |
-| 2 | Première route API v1 | Fait | 15 | 2e2d5e5 |
+| 2 | Première route API v1 | Fait | 8 | 2e2d5e5 |
 | 3 | Codes HTTP et erreurs JSON | Fait | 10 | 6b77cce |
-| 4 | POST, PUT, DELETE | Fait | 20 | 6a8d140 |
+| 4 | POST, PUT, DELETE | Fait | 10 | 6a8d140 |
 | 5 | Validation et format d'erreur v1 | Fait | 10 | a4d4eaa |
-| 6 | Pourquoi versionner (exercice) | À faire | | |
+| 6 | Pourquoi versionner (exercice) | Fait | 20 | |
 | 7 | Version 2 | À faire | | |
 | 8 | Dépréciation de la v1 | À faire | | |
 | 9 | Documentation | À faire | | |
@@ -181,12 +181,12 @@ curl -i -X PUT http://localhost:8001/api/v1/reservations/1 \
 
 | # | Changement | Compatible ou cassant | Justification (1 phrase) |
 |---|------------|-----------------------|--------------------------|
-| 1 | Ajouter le champ `email` | | |
-| 2 | Renommer `date_cmd` en `date_commande` | | |
-| 3 | Passer `montant` à un objet `{valeur, devise}` | | |
-| 4 | Ajouter le paramètre facultatif `?statut=` | | |
-| 5 | Entourer la liste d'un objet `{ "data": [...] }` | | |
-| 6 | Renvoyer 404 au lieu d'une liste vide | | |
+| 1 | Ajouter le champ `email` | Compatible | Les clients v1 qui ne connaissent pas ce champ peuvent continuer à lire les champs existants. |
+| 2 | Renommer `date_cmd` en `date_commande` | Cassant | Les clients qui lisent `date_cmd` ne trouveront plus ce champ. |
+| 3 | Passer `montant` à un objet `{valeur, devise}` | Cassant | Le type de `montant` change et casse les clients qui attendent un nombre. |
+| 4 | Ajouter le paramètre facultatif `?statut=` | Compatible | Les requêtes existantes sans filtre gardent leur comportement. |
+| 5 | Entourer la liste d'un objet `{ "data": [...] }` | Cassant | Les clients qui attendent un tableau à la racine ne pourront plus parcourir la réponse. |
+| 6 | Renvoyer 404 au lieu d'une liste vide | Cassant | Les clients qui attendent un 200 et un tableau vide en l'absence de résultats traiteront la réponse comme une erreur. |
 
 ---
 
