@@ -16,6 +16,138 @@ class ReservationModel
 		$this->history = new StatusHistoryModel($db);
 	}
 
+	public function valider(array $input, ?array $current = null): array
+	{
+		$data = [
+			'passager_id' => '',
+			'statut' => 'en_attente',
+			'submission_key' => '',
+			'depart_id' => '',
+			'numero_place' => '',
+			'poids_bagage_kg' => '0',
+		];
+		foreach ($data as $field => $default) {
+			if (isset($input[$field]) && is_scalar($input[$field])) {
+				$data[$field] = trim((string) $input[$field]);
+			}
+		}
+
+		$errors = [];
+		$passagerId = filter_var($data['passager_id'], FILTER_VALIDATE_INT);
+		if ($passagerId === false || $passagerId < 1 || !$this->passagerExists($passagerId)) {
+			$errors['passager_id'] = 'Veuillez choisir un passager existant.';
+		} else {
+			$data['passager_id'] = $passagerId;
+		}
+
+		if (!in_array($data['statut'], ['en_attente', 'payee', 'annulee'], true)) {
+			$errors['statut'] = 'Veuillez choisir un statut valide.';
+		}
+		if ($current !== null && $data['statut'] !== (string) $current['status']) {
+			if (!$this->history->allowedTransition((string) $current['status'], (string) $data['statut'])) {
+				$errors['statut'] = 'Cette transition de statut n’est pas autorisée.';
+			}
+		}
+
+		$departureIds = [];
+		$seatNumbers = [];
+		$baggageWeights = [];
+		if (array_key_exists('lines', $input)) {
+			if (!is_array($input['lines'])) {
+				$errors['lines'] = 'Ajoutez au moins une ligne à la réservation.';
+			} else {
+				foreach ($input['lines'] as $line) {
+					if (!is_array($line)) {
+						$errors['lines'] = 'Le format des lignes est invalide.';
+						continue;
+					}
+					$departureIds[] = $line['depart_id'] ?? null;
+					$seatNumbers[] = $line['numero_place'] ?? null;
+					$baggageWeights[] = $line['poids_bagage_kg'] ?? '0';
+				}
+			}
+		} else {
+			$departureIds = isset($input['depart_id']) && is_array($input['depart_id'])
+				? $input['depart_id']
+				: [];
+			$seatNumbers = isset($input['numero_place']) && is_array($input['numero_place'])
+				? $input['numero_place']
+				: [];
+			$baggageWeights = isset($input['poids_bagage_kg']) && is_array($input['poids_bagage_kg'])
+				? $input['poids_bagage_kg']
+				: [];
+			if ($departureIds === [] && isset($input['depart_id'])) {
+				$departureIds = [$input['depart_id']];
+				$seatNumbers = [$input['numero_place'] ?? ''];
+				$baggageWeights = [$input['poids_bagage_kg'] ?? '0'];
+			}
+		}
+
+		$lines = [];
+		$selectedSeats = [];
+		foreach ($departureIds as $index => $departureValue) {
+			$lineErrors = [];
+			$departureId = filter_var($departureValue, FILTER_VALIDATE_INT);
+			$departure = $departureId !== false && $departureId > 0
+				? $this->departInfo($departureId)
+				: null;
+			if ($departure === null || ($departure['statut'] !== 'planifie' && $current === null)) {
+				$lineErrors['depart_id'] = 'Veuillez choisir un départ planifié existant.';
+			}
+
+			$seat = filter_var($seatNumbers[$index] ?? null, FILTER_VALIDATE_INT);
+			if ($seat === false || $seat < 1 || ($departure !== null && $seat > (int) $departure['nb_places'])) {
+				$lineErrors['numero_place'] = 'Le numéro de place dépasse la capacité du véhicule.';
+			}
+			$baggage = filter_var($baggageWeights[$index] ?? 0, FILTER_VALIDATE_INT);
+			if ($baggage === false || $baggage < 0) {
+				$lineErrors['poids_bagage_kg'] = 'Le poids du bagage doit être un entier positif ou nul.';
+			}
+
+			if ($lineErrors !== []) {
+				foreach ($lineErrors as $field => $message) {
+					$errors[$field] = $message;
+				}
+				continue;
+			}
+
+			$seatKey = $departureId . ':' . $seat;
+			if (isset($selectedSeats[$seatKey])) {
+				$errors['numero_place'] = 'Une place ne peut apparaître qu’une fois dans la réservation.';
+				continue;
+			}
+			$selectedSeats[$seatKey] = true;
+
+			$existingPlaceId = null;
+			foreach ($current['lines'] ?? [] as $currentLine) {
+				if ((int) $currentLine['depart_id'] === $departureId && (int) $currentLine['numero_place'] === $seat) {
+					$existingPlaceId = (int) $currentLine['reservation_place_id'];
+					break;
+				}
+			}
+			if ($data['statut'] !== 'annulee'
+				&& !$this->seatIsAvailable($departureId, $seat, $existingPlaceId)) {
+				$errors['numero_place'] = 'Cette place est déjà réservée pour ce départ.';
+				continue;
+			}
+
+			$lines[] = [
+				'depart_id' => $departureId,
+				'numero_place' => $seat,
+				'poids_bagage_kg' => $baggage,
+			];
+		}
+		if ($lines === []) {
+			$errors['lines'] = 'Ajoutez au moins une ligne à la réservation.';
+		}
+		$data['lines'] = $lines;
+		$data['depart_id'] = $lines[0]['depart_id'] ?? '';
+		$data['numero_place'] = $lines[0]['numero_place'] ?? '';
+		$data['poids_bagage_kg'] = $lines[0]['poids_bagage_kg'] ?? '0';
+
+		return [$data, $errors];
+	}
+
 	public function all(
 		?int $ownerId = null,
 		array $filters = [],

@@ -3,7 +3,6 @@
 namespace app\controllers;
 
 use app\models\ReservationModel;
-use app\models\StatusHistoryModel;
 use app\models\SecurityModel;
 use app\utils\AuthSession;
 use flight\Engine;
@@ -12,13 +11,11 @@ class ReservationController
 {
 	private Engine $app;
 	private ReservationModel $reservations;
-	private StatusHistoryModel $statusHistory;
 
 	public function __construct(Engine $app)
 	{
 		$this->app = $app;
 		$this->reservations = new ReservationModel($app->db());
-		$this->statusHistory = new StatusHistoryModel($app->db());
 	}
 
 	public function index(): void
@@ -116,7 +113,7 @@ class ReservationController
 			$this->app->redirect('/profil?message=email_required');
 			return;
 		}
-		[$data, $errors] = $this->validate($this->requestData());
+		[$data, $errors] = $this->reservations->valider($this->requestData());
 		if ($errors !== []) {
 			$this->app->response()->status(422);
 			$this->renderForm($data, $errors, 'create');
@@ -165,7 +162,7 @@ class ReservationController
 			return;
 		}
 
-		[$data, $errors] = $this->validate($this->requestData(), $current);
+		[$data, $errors] = $this->reservations->valider($this->requestData(), $current);
 		if ($errors !== []) {
 			$this->app->response()->status(422);
 			$this->renderForm($data, $errors, 'edit', $reservationId);
@@ -214,99 +211,6 @@ class ReservationController
 		);
 
 		$this->app->redirect('/reservations?message=cancelled');
-	}
-
-	private function validate(array $input, ?array $current = null): array
-	{
-		$data = $this->emptyReservation();
-		foreach ($data as $field => $default) {
-			if (isset($input[$field]) && is_scalar($input[$field])) {
-				$data[$field] = trim((string) $input[$field]);
-			}
-		}
-		$errors = [];
-		$passagerId = filter_var($data['passager_id'], FILTER_VALIDATE_INT);
-		if ($passagerId === false || $passagerId < 1 || !$this->reservations->passagerExists($passagerId)) {
-			$errors['passager_id'] = 'Veuillez choisir un passager existant.';
-		} else {
-			$data['passager_id'] = $passagerId;
-		}
-
-		if (!in_array($data['statut'], ['en_attente', 'payee', 'annulee'], true)) {
-			$errors['statut'] = 'Veuillez choisir un statut valide.';
-		}
-		if ($current !== null && $data['statut'] !== (string) $current['status']) {
-			if (!$this->statusHistory->allowedTransition((string) $current['status'], (string) $data['statut'])) {
-				$errors['statut'] = 'Cette transition de statut n’est pas autorisée.';
-			}
-		}
-
-		$departureIds = isset($input['depart_id']) && is_array($input['depart_id']) ? $input['depart_id'] : [];
-		$seatNumbers = isset($input['numero_place']) && is_array($input['numero_place']) ? $input['numero_place'] : [];
-		$baggageWeights = isset($input['poids_bagage_kg']) && is_array($input['poids_bagage_kg']) ? $input['poids_bagage_kg'] : [];
-		$lines = [];
-		if ($departureIds === [] && isset($input['depart_id'])) {
-			$departureIds = [$input['depart_id']];
-			$seatNumbers = [$input['numero_place'] ?? ''];
-			$baggageWeights = [$input['poids_bagage_kg'] ?? '0'];
-		}
-
-		foreach ($departureIds as $index => $departureValue) {
-			$lineErrors = [];
-			$departureId = filter_var($departureValue, FILTER_VALIDATE_INT);
-			$departure = $departureId !== false && $departureId > 0
-				? $this->reservations->departInfo($departureId)
-				: null;
-			if ($departure === null || ($departure['statut'] !== 'planifie' && $current === null)) {
-				$lineErrors['depart_id'] = 'Veuillez choisir un départ planifié existant.';
-			}
-
-			$seat = filter_var($seatNumbers[$index] ?? null, FILTER_VALIDATE_INT);
-			if ($seat === false || $seat < 1 || ($departure !== null && $seat > (int) $departure['nb_places'])) {
-				$lineErrors['numero_place'] = 'Le numéro de place dépasse la capacité du véhicule.';
-			}
-			$baggage = filter_var($baggageWeights[$index] ?? 0, FILTER_VALIDATE_INT);
-			if ($baggage === false || $baggage < 0) {
-				$lineErrors['poids_bagage_kg'] = 'Le poids du bagage doit être un entier positif ou nul.';
-			}
-
-			if ($lineErrors !== []) {
-				foreach ($lineErrors as $field => $message) {
-					$errors[$field] = $message;
-				}
-				continue;
-			}
-
-			$existingPlaceId = null;
-			if ($current !== null) {
-				foreach ($current['lines'] ?? [] as $currentLine) {
-					if ((int) $currentLine['depart_id'] === $departureId && (int) $currentLine['numero_place'] === $seat) {
-						$existingPlaceId = (int) $currentLine['reservation_place_id'];
-						break;
-					}
-				}
-			}
-			if ($data['statut'] !== 'annulee'
-				&& !$this->reservations->seatIsAvailable($departureId, $seat, $existingPlaceId)) {
-				$errors['numero_place'] = 'Cette place est déjà réservée pour ce départ.';
-				continue;
-			}
-
-			$lines[] = [
-				'depart_id' => $departureId,
-				'numero_place' => $seat,
-				'poids_bagage_kg' => $baggage,
-			];
-		}
-		if ($lines === []) {
-			$errors['lines'] = 'Ajoutez au moins une ligne à la réservation.';
-		}
-		$data['lines'] = $lines;
-		$data['depart_id'] = $lines[0]['depart_id'] ?? '';
-		$data['numero_place'] = $lines[0]['numero_place'] ?? '';
-		$data['poids_bagage_kg'] = $lines[0]['poids_bagage_kg'] ?? '0';
-
-		return [$data, $errors];
 	}
 
 	private function emptyReservation(): array

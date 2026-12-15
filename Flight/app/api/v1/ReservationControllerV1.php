@@ -5,7 +5,6 @@ namespace app\api\v1;
 use app\api\Reponse;
 use app\models\ReservationModel;
 use app\models\SecurityModel;
-use app\models\StatusHistoryModel;
 use app\models\UtilisateurModel;
 use app\utils\AuthSession;
 use flight\Engine;
@@ -15,7 +14,6 @@ class ReservationControllerV1
 	private Engine $app;
 	private ReservationModel $reservations;
 	private SecurityModel $security;
-	private StatusHistoryModel $statusHistory;
 	private UtilisateurModel $users;
 
 	public function __construct(Engine $app)
@@ -23,7 +21,6 @@ class ReservationControllerV1
 		$this->app = $app;
 		$this->reservations = new ReservationModel($app->db());
 		$this->security = new SecurityModel($app->db());
-		$this->statusHistory = new StatusHistoryModel($app->db());
 		$this->users = new UtilisateurModel($app->db());
 	}
 
@@ -42,7 +39,7 @@ class ReservationControllerV1
 		if ($input === null) {
 			return;
 		}
-		$data = $this->donneesReservation($input);
+		$data = $this->validerDonneesApi($input);
 		if ($data === null) {
 			return;
 		}
@@ -100,7 +97,7 @@ class ReservationControllerV1
 		if ($input === null) {
 			return;
 		}
-		$data = $this->donneesReservation($input, $current);
+		$data = $this->validerDonneesApi($input, $current);
 		if ($data === null) {
 			return;
 		}
@@ -191,100 +188,16 @@ class ReservationControllerV1
 		return $data;
 	}
 
-	private function donneesReservation(array $input, ?array $current = null): ?array
+	private function validerDonneesApi(array $input, ?array $current = null): ?array
 	{
-		$passagerId = $this->entier($input['passager_id'] ?? null);
-		if ($passagerId === null || $passagerId < 1 || !$this->reservations->passagerExists($passagerId)) {
-			return $this->erreurDonnees('passager_id : passager existant attendu');
-		}
-
-		$statut = $input['statut'] ?? null;
-		if (!is_string($statut) || !in_array($statut, ['en_attente', 'payee', 'annulee'], true)) {
-			return $this->erreurDonnees('statut : valeur invalide');
-		}
-		if (
-			$current !== null
-			&& $statut !== (string) $current['status']
-			&& !$this->statusHistory->allowedTransition((string) $current['status'], $statut)
-		) {
-			return $this->erreurDonnees('statut : transition non autorisée');
-		}
-
-		$lines = $input['lines'] ?? null;
-		if (!is_array($lines) || $lines === []) {
-			return $this->erreurDonnees('lines : au moins une ligne est requise');
-		}
-
-		$normalizedLines = [];
-		$selectedSeats = [];
-		foreach ($lines as $line) {
-			if (!is_array($line)) {
-				return $this->erreurDonnees('lines : format invalide');
-			}
-			$departureId = $this->entier($line['depart_id'] ?? null);
-			$seatNumber = $this->entier($line['numero_place'] ?? null);
-			$baggageWeight = $this->entier($line['poids_bagage_kg'] ?? 0);
-			if ($departureId === null || $departureId < 1 || $seatNumber === null || $seatNumber < 1
-				|| $baggageWeight === null || $baggageWeight < 0) {
-				return $this->erreurDonnees('lines : départ, place ou poids invalide');
-			}
-
-			$departure = $this->reservations->departInfo($departureId);
-			if ($departure === null || ($current === null && $departure['statut'] !== 'planifie')) {
-				return $this->erreurDonnees('lines : départ planifié inexistant');
-			}
-			if ($seatNumber > (int) $departure['nb_places']) {
-				return $this->erreurDonnees('lines : numéro de place supérieur à la capacité');
-			}
-
-			$seatKey = $departureId . ':' . $seatNumber;
-			if (isset($selectedSeats[$seatKey])) {
-				return $this->erreurDonnees('lines : place répétée dans la réservation');
-			}
-			$selectedSeats[$seatKey] = true;
-
-			$exceptPlaceId = null;
-			foreach ($current['lines'] ?? [] as $currentLine) {
-				if ((int) $currentLine['depart_id'] === $departureId
-					&& (int) $currentLine['numero_place'] === $seatNumber) {
-					$exceptPlaceId = (int) $currentLine['reservation_place_id'];
-					break;
-				}
-			}
-			if (
-				$statut !== 'annulee'
-				&& !$this->reservations->seatIsAvailable($departureId, $seatNumber, $exceptPlaceId)
-			) {
-				return $this->erreurDonnees('lines : place déjà réservée');
-			}
-
-			$normalizedLines[] = [
-				'depart_id' => $departureId,
-				'numero_place' => $seatNumber,
-				'poids_bagage_kg' => $baggageWeight,
-			];
-		}
-
-		return [
-			'passager_id' => $passagerId,
-			'statut' => $statut,
-			'lines' => $normalizedLines,
-		];
-	}
-
-	private function entier($value): ?int
-	{
-		if (!is_int($value) && !is_string($value)) {
+		[$data, $errors] = $this->reservations->valider($input, $current);
+		if ($errors !== []) {
+			$field = (string) array_key_first($errors);
+			Reponse::erreur($this->app, $field . ' : ' . $errors[$field], 400);
 			return null;
 		}
-		$integer = filter_var($value, FILTER_VALIDATE_INT);
-		return $integer === false ? null : (int) $integer;
-	}
 
-	private function erreurDonnees(string $message): ?array
-	{
-		Reponse::erreur($this->app, $message, 400);
-		return null;
+		return $data;
 	}
 
 	private function reservationCreee(int $id, array $user): array
