@@ -17,7 +17,7 @@
 | 1 | Isoler le modèle | Fait | 1 | — (déjà isolé dans le dépôt initial) |
 | 2 | Première route API v1 | Fait | 5 | 2e2d5e5 |
 | 3 | Codes HTTP et erreurs JSON | Fait | 5 | 6b77cce |
-| 4 | POST, PUT, DELETE | À faire | | |
+| 4 | POST, PUT, DELETE | Fait | 10 | 6a8d140 |
 | 5 | Validation et format d'erreur v1 | À faire | | |
 | 6 | Pourquoi versionner (exercice) | À faire | | |
 | 7 | Version 2 | À faire | | |
@@ -106,7 +106,38 @@ curl -i http://localhost:8001/route-inexistante
 ### Partie 4 — POST / PUT / DELETE
 
 ```
-(commandes + codes de statut obtenus)
+# Dans la copie temporaire de l'application avec une session et des données de test :
+curl -i -X POST http://localhost:8001/api/v1/reservations \
+  -H 'Content-Type: application/json' \
+  -H 'X-CSRF-Token: <jeton CSRF de test>' \
+  --cookie 'PHPSESSID=<session de test>' \
+  -d '{"passager_id":1,"statut":"en_attente","lines":[{"depart_id":1,"numero_place":2,"poids_bagage_kg":0}]}'
+# HTTP 201, Content-Type: application/json
+# Location: /api/v1/reservations/2
+
+curl -i -X PUT http://localhost:8001/api/v1/reservations/1 \
+  -H 'Content-Type: application/json' \
+  -H 'X-CSRF-Token: <jeton CSRF de test>' \
+  --cookie 'PHPSESSID=<session de test>' \
+  -d '{"passager_id":1,"statut":"payee","lines":[{"depart_id":1,"numero_place":1,"poids_bagage_kg":0}]}'
+# HTTP 200, Content-Type: application/json ; réservation modifiée.
+
+curl -i -X DELETE http://localhost:8001/api/v1/reservations/2 \
+  -H 'X-CSRF-Token: <jeton CSRF de test>' \
+  --cookie 'PHPSESSID=<session de test>'
+# HTTP 204, aucun corps ; suppression logique par annulation, comme l'interface web.
+
+curl -i -X POST http://localhost:8001/api/v1/reservations \
+  -H 'Content-Type: application/json' \
+  -H 'X-CSRF-Token: <jeton CSRF de test>' \
+  --cookie 'PHPSESSID=<session de test>' \
+  -d '{json invalide'
+# HTTP 400, Content-Type: application/json
+{"erreur":"Corps JSON invalide"}
+
+# PUT /api/v1/reservations/99999 et DELETE /api/v1/reservations/99999 :
+# HTTP 404, Content-Type: application/json.
+# Une mutation sans jeton CSRF renvoie HTTP 403 JSON.
 ```
 
 ### Partie 5 — Validation (400)
@@ -185,7 +216,7 @@ Les deux utilisent `ReservationModel`; l'API renvoie les données du modèle en 
 |--------|------------|-----------------------------------------------|
 | 2 | Les réservations sont protégées par authentification. | L'API répond 401 JSON sans session et conserve le filtrage par propriétaire pour les utilisateurs. |
 | 3 | Le gestionnaire 404 global de Flight sert aussi les pages HTML. | Le gestionnaire renvoie du JSON uniquement pour `/api` et délègue les autres chemins au 404 HTML natif. |
-| | | |
+| 4 | L'API utilise la session cookie de l'application et la suppression est logique. | Les mutations vérifient le jeton CSRF; DELETE annule la réservation via `ReservationModel`, comme l'interface web. |
 
 ---
 
@@ -198,7 +229,7 @@ L'IA est autorisée. Notez chaque usage significatif.
 | 0–1 | Copilot | Préparer le TP et vérifier l'isolation du modèle. | Adaptée à l'application taxi-brousse déjà organisée en modèles. | Vérification de branche/tag, `curl` sur `/accueil`, recherche SQL et `php -l`. |
 | 2 | Copilot | Créer et vérifier les routes GET de l'API v1. | Adaptée de `commandes` vers `reservations`; authentification et filtrage conservés. | `php -l`, `git diff --check`, `curl` sans session (401 JSON) puis dans une copie isolée avec données de test (200 JSON liste et élément). |
 | 3 | Copilot | Ajouter les erreurs JSON de l'API sans modifier les erreurs HTML. | Utilisée avec un helper commun et délégation au 404 natif hors `/api`. | `php -l`, `git diff --check`, `curl` : ressource absente et route/version API inconnue (404 JSON), route HTML inconnue (404 HTML), liste v1 (200 JSON). |
-| | | | | |
+| 4 | Copilot | Ajouter POST, PUT et DELETE pour les réservations. | Adaptée au modèle métier : DELETE annule au lieu d'effacer définitivement; jeton CSRF ajouté pour les sessions cookie. | Tests isolés par `curl` : POST 201 + Location, PUT 200, DELETE 204 sans corps, erreurs 400/403/404. |
 
 Question : citez une proposition de l'IA que vous avez dû corriger, et expliquez l'erreur.
 
