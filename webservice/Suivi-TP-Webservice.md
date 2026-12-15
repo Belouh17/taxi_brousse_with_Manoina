@@ -13,10 +13,10 @@
 
 | Partie | Intitulé | Statut | Temps passé (min) | Commit (hash court) |
 |--------|----------|--------|-------------------|---------------------|
-| 0 | Préparation | Fait | 2 | |
-| 1 | Isoler le modèle | Fait | 1 | |
-| 2 | Première route API v1 | En cours | 5 | |
-| 3 | Codes HTTP et erreurs JSON | À faire | | |
+| 0 | Préparation | Fait | 2 | 3b61db7 |
+| 1 | Isoler le modèle | Fait | 1 | — (déjà isolé dans le dépôt initial) |
+| 2 | Première route API v1 | Fait | 5 | 2e2d5e5 |
+| 3 | Codes HTTP et erreurs JSON | Fait | 5 | 6b77cce |
 | 4 | POST, PUT, DELETE | À faire | | |
 | 5 | Validation et format d'erreur v1 | À faire | | |
 | 6 | Pourquoi versionner (exercice) | À faire | | |
@@ -31,6 +31,36 @@
 
 Collez, pour chaque partie terminée, la commande `curl` utilisée et les premières lignes de la réponse (code de statut compris).
 
+### Partie 0 — Vérification de l'application
+
+```
+# Le port 8000 était occupé par une autre copie du projet.
+curl -i http://localhost:8001/accueil
+# HTTP 200 OK, Content-Type: text/html; charset=UTF-8
+
+curl -i http://localhost:8001/reservations
+# HTTP 303 See Other : la page réservations redirige vers la connexion sans session.
+
+curl -i http://localhost:8001/commandes
+# HTTP 404 : cette application utilise les réservations, pas l'exemple commandes.
+
+# Branche et tag de départ :
+git branch --show-current
+# etape-1-webservice
+git show-ref --tags v0
+# 6662afac4efdee05dfc5f23d0c9982c4e6187b3e refs/tags/v0
+```
+
+### Partie 1 — Vérification de l'isolation du modèle
+
+```
+# Recherche SQL dans les contrôleurs, routes et vues :
+# aucune requête SQL métier trouvée.
+# Les requêtes métier sont déjà dans app/models/, dont ReservationModel.
+# php -l Flight/app/models/ReservationModel.php
+# No syntax errors detected
+```
+
 ### Partie 2 — `GET /api/v1/reservations`
 
 ```
@@ -41,12 +71,36 @@ curl -i http://localhost:8001/api/v1/reservations
 curl -i http://localhost:8001/api/v1/reservations/1
 # Sans session authentifiée : HTTP 401, Content-Type: application/json
 {"erreur":"Authentification requise"}
+
+# Vérification authentifiée dans une copie temporaire de l'application,
+# avec un compte et une réservation de test (aucune donnée réelle utilisée) :
+curl -i --cookie 'PHPSESSID=<session de test>' http://localhost:8001/api/v1/reservations
+# HTTP 200 OK, Content-Type: application/json ; tableau JSON valide.
+
+curl -i --cookie 'PHPSESSID=<session de test>' http://localhost:8001/api/v1/reservations/1
+# HTTP 200 OK, Content-Type: application/json ; objet JSON valide.
 ```
 
 ### Partie 3 — 404 JSON
 
 ```
-(commande + réponse)
+# Dans la copie temporaire de l'application avec une session de test :
+curl -i --cookie 'PHPSESSID=<session de test>' \
+  http://localhost:8001/api/v1/reservations/99999
+# HTTP 404, Content-Type: application/json
+{"erreur":"Réservation introuvable"}
+
+curl -i http://localhost:8001/api/v1/inconnu
+# HTTP 404, Content-Type: application/json
+{"erreur":"Route introuvable"}
+
+curl -i http://localhost:8001/api/v9/reservations
+# HTTP 404, Content-Type: application/json
+{"erreur":"Route introuvable"}
+
+curl -i http://localhost:8001/route-inexistante
+# HTTP 404, Content-Type: text/html; charset=UTF-8
+# Le format HTML natif de Flight est conservé hors /api.
 ```
 
 ### Partie 4 — POST / PUT / DELETE
@@ -130,7 +184,7 @@ Les deux utilisent `ReservationModel`; l'API renvoie les données du modèle en 
 | Partie | Difficulté | Solution trouvée (ou question restée ouverte) |
 |--------|------------|-----------------------------------------------|
 | 2 | Les réservations sont protégées par authentification. | L'API répond 401 JSON sans session et conserve le filtrage par propriétaire pour les utilisateurs. |
-| | | |
+| 3 | Le gestionnaire 404 global de Flight sert aussi les pages HTML. | Le gestionnaire renvoie du JSON uniquement pour `/api` et délègue les autres chemins au 404 HTML natif. |
 | | | |
 
 ---
@@ -141,9 +195,9 @@ L'IA est autorisée. Notez chaque usage significatif.
 
 | Partie | Outil utilisé | Demande formulée (résumé) | Réponse utilisée telle quelle, adaptée ou rejetée ? | Vérification faite (test, lecture, curl) |
 |--------|---------------|---------------------------|------------------------------------------------------|-------------------------------------------|
-| 0–1 | Copilot | Préparer le TP et vérifier l'isolation du modèle. | Adaptée à l'application taxi-brousse déjà organisée en modèles. | Lecture du code, recherche SQL et `php -l`. |
-| 2 | Copilot | Créer les routes GET de l'API v1. | Adaptée de `commandes` vers `reservations`; authentification et filtrage conservés. | `php -l`, `git diff --check`, `curl` sans session (401 JSON); succès authentifié à vérifier. |
-| | | | | |
+| 0–1 | Copilot | Préparer le TP et vérifier l'isolation du modèle. | Adaptée à l'application taxi-brousse déjà organisée en modèles. | Vérification de branche/tag, `curl` sur `/accueil`, recherche SQL et `php -l`. |
+| 2 | Copilot | Créer et vérifier les routes GET de l'API v1. | Adaptée de `commandes` vers `reservations`; authentification et filtrage conservés. | `php -l`, `git diff --check`, `curl` sans session (401 JSON) puis dans une copie isolée avec données de test (200 JSON liste et élément). |
+| 3 | Copilot | Ajouter les erreurs JSON de l'API sans modifier les erreurs HTML. | Utilisée avec un helper commun et délégation au 404 natif hors `/api`. | `php -l`, `git diff --check`, `curl` : ressource absente et route/version API inconnue (404 JSON), route HTML inconnue (404 HTML), liste v1 (200 JSON). |
 | | | | | |
 
 Question : citez une proposition de l'IA que vous avez dû corriger, et expliquez l'erreur.
