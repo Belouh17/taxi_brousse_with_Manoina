@@ -15,7 +15,7 @@
 |--------|----------|--------|-------------------|---------------------|
 | 0 | Préparation | Fait | 2 | |
 | 1 | Isoler le modèle | Fait | 1 | |
-| 2 | Première route API v1 | À faire | | |
+| 2 | Première route API v1 | En cours | 5 | |
 | 3 | Codes HTTP et erreurs JSON | À faire | | |
 | 4 | POST, PUT, DELETE | À faire | | |
 | 5 | Validation et format d'erreur v1 | À faire | | |
@@ -31,10 +31,16 @@
 
 Collez, pour chaque partie terminée, la commande `curl` utilisée et les premières lignes de la réponse (code de statut compris).
 
-### Partie 2 — `GET /api/v1/commandes`
+### Partie 2 — `GET /api/v1/reservations`
 
 ```
-(commande + réponse)
+curl -i http://localhost:8001/api/v1/reservations
+# Sans session authentifiée : HTTP 401, Content-Type: application/json
+{"erreur":"Authentification requise"}
+
+curl -i http://localhost:8001/api/v1/reservations/1
+# Sans session authentifiée : HTTP 401, Content-Type: application/json
+{"erreur":"Authentification requise"}
 ```
 
 ### Partie 3 — 404 JSON
@@ -86,7 +92,11 @@ Collez, pour chaque partie terminée, la commande `curl` utilisée et les premi�
 
 **Partie 2 — Que renvoie l'API quand la table est vide ? Est-ce du JSON valide ?**
 
-…
+La méthode `ReservationModel::all()` renvoie une liste vide, sérialisée en `[]`, qui est un JSON valide. L'accès exige une session authentifiée; la réponse 200 avec les données doit être vérifiée avec une session active.
+
+**Partie 2 — Quelles données sont identiques entre la page et la réponse JSON, et lesquelles diffèrent ?**
+
+Les deux utilisent `ReservationModel`; l'API renvoie les données du modèle en JSON, tandis que la page ajoute le HTML, les formulaires et la pagination de l'interface.
 
 **Partie 7 — Pourquoi n'est-il pas nécessaire de dupliquer le SQL entre la v1 et la v2 ?**
 
@@ -119,7 +129,7 @@ Collez, pour chaque partie terminée, la commande `curl` utilisée et les premi�
 
 | Partie | Difficulté | Solution trouvée (ou question restée ouverte) |
 |--------|------------|-----------------------------------------------|
-| | | |
+| 2 | Les réservations sont protégées par authentification. | L'API répond 401 JSON sans session et conserve le filtrage par propriétaire pour les utilisateurs. |
 | | | |
 | | | |
 
@@ -131,13 +141,14 @@ L'IA est autorisée. Notez chaque usage significatif.
 
 | Partie | Outil utilisé | Demande formulée (résumé) | Réponse utilisée telle quelle, adaptée ou rejetée ? | Vérification faite (test, lecture, curl) |
 |--------|---------------|---------------------------|------------------------------------------------------|-------------------------------------------|
-| | | | | |
+| 0–1 | Copilot | Préparer le TP et vérifier l'isolation du modèle. | Adaptée à l'application taxi-brousse déjà organisée en modèles. | Lecture du code, recherche SQL et `php -l`. |
+| 2 | Copilot | Créer les routes GET de l'API v1. | Adaptée de `commandes` vers `reservations`; authentification et filtrage conservés. | `php -l`, `git diff --check`, `curl` sans session (401 JSON); succès authentifié à vérifier. |
 | | | | | |
 | | | | | |
 
 Question : citez une proposition de l'IA que vous avez dû corriger, et expliquez l'erreur.
 
-…
+L'exemple `commandes` ne correspondait pas au domaine de l'application; il a été remplacé par `reservations`. Les routes API n'ont pas été rendues publiques, car les pages existantes protègent déjà ces données par authentification.
 
 ---
 

@@ -1,0 +1,20 @@
+<?php
+
+use app\api\v1\ReservationControllerV1;
+use flight\net\Router;
+
+/**
+ * @var Router $router
+ * @var \flight\Engine $app
+ */
+$router->group('/api/v1', static function (Router $router) use ($app): void {
+	$router->get('/reservations', static function () use ($app): bool {
+		(new ReservationControllerV1($app))->lister();
+		return false;
+	});
+
+	$router->get('/reservations/@id:[0-9]+', static function (string $id) use ($app): bool {
+		(new ReservationControllerV1($app))->lire($id);
+		return false;
+	});
+});
