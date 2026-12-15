@@ -9,6 +9,11 @@ use flight\net\Router;
  * @var \flight\Engine $app
  */
 $router->group('/api/v1', static function (Router $router) use ($app): void {
+	$router->post('/reservations', static function () use ($app): bool {
+		(new ReservationControllerV1($app))->creer();
+		return false;
+	});
+
 	$router->get('/reservations', static function () use ($app): bool {
 		(new ReservationControllerV1($app))->lister();
 		return false;
@@ -16,6 +21,16 @@ $router->group('/api/v1', static function (Router $router) use ($app): void {
 
 	$router->get('/reservations/@id:[0-9]+', static function (string $id) use ($app): bool {
 		(new ReservationControllerV1($app))->lire($id);
+		return false;
+	});
+
+	$router->put('/reservations/@id:[0-9]+', static function (string $id) use ($app): bool {
+		(new ReservationControllerV1($app))->modifier($id);
+		return false;
+	});
+
+	$router->delete('/reservations/@id:[0-9]+', static function (string $id) use ($app): bool {
+		(new ReservationControllerV1($app))->supprimer($id);
 		return false;
 	});
 });
