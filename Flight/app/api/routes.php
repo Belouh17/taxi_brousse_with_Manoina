@@ -1,5 +1,6 @@
 <?php
 
+use app\api\Reponse;
 use app\api\v1\ReservationControllerV1;
 use flight\net\Router;
 
@@ -17,4 +18,13 @@ $router->group('/api/v1', static function (Router $router) use ($app): void {
 		(new ReservationControllerV1($app))->lire($id);
 		return false;
 	});
+});
+
+$app->map('notFound', static function () use ($app): void {
+	if (str_starts_with($app->request()->url, '/api')) {
+		Reponse::erreur($app, 'Route introuvable', 404);
+		return;
+	}
+
+	$app->_notFound();
 });

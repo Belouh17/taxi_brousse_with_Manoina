@@ -2,6 +2,7 @@
 
 namespace app\api\v1;
 
+use app\api\Reponse;
 use app\models\ReservationModel;
 use app\models\UtilisateurModel;
 use app\utils\AuthSession;
@@ -28,7 +29,7 @@ class ReservationControllerV1
 		}
 
 		$ownerId = $user['role'] === 'utilisateur' ? (int) $user['id'] : null;
-		$this->app->json($this->reservations->all($ownerId));
+		Reponse::ok($this->app, $this->reservations->all($ownerId));
 	}
 
 	public function lire(string $id): void
@@ -41,11 +42,11 @@ class ReservationControllerV1
 		$ownerId = $user['role'] === 'utilisateur' ? (int) $user['id'] : null;
 		$reservation = $this->reservations->find((int) $id, $ownerId);
 		if ($reservation === null) {
-			$this->app->json(['erreur' => 'Réservation introuvable'], 404);
+			Reponse::erreur($this->app, 'Réservation introuvable', 404);
 			return;
 		}
 
-		$this->app->json($reservation);
+		Reponse::ok($this->app, $reservation);
 	}
 
 	private function authenticatedUser(): ?array
@@ -53,14 +54,14 @@ class ReservationControllerV1
 		AuthSession::start();
 		$user = AuthSession::user();
 		if ($user === null) {
-			$this->app->json(['erreur' => 'Authentification requise'], 401);
+			Reponse::erreur($this->app, 'Authentification requise', 401);
 			return null;
 		}
 
 		$currentUser = $this->users->findActiveById((int) $user['id']);
 		if ($currentUser === null) {
 			AuthSession::logout();
-			$this->app->json(['erreur' => 'Authentification requise'], 401);
+			Reponse::erreur($this->app, 'Authentification requise', 401);
 			return null;
 		}
 
